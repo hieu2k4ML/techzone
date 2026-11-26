@@ -19,6 +19,7 @@ import type {
   Staff,
   StaffRole,
   Stats,
+  SuggestOut,
   Ticket,
   TicketStatus,
 } from "./types";
@@ -292,6 +293,7 @@ export const api = {
   takeover: (userId: string) => admin<Conversation>(`/admin/conversations/${encodeURIComponent(userId)}/takeover`, { method: "POST" }),
   release: (userId: string) => admin<Conversation>(`/admin/conversations/${encodeURIComponent(userId)}/release`, { method: "POST" }),
   staffReply: (user_id: string, text: string) => admin<Conversation>("/admin/reply", { method: "POST", body: json({ user_id, text }) }),
+  suggestReply: (userId: string) => admin<SuggestOut>(`/admin/conversations/${encodeURIComponent(userId)}/suggest`, { method: "POST" }),
 
   // ---- khách hàng / đơn hàng (nhân viên)
   customers: () => admin<Customer[]>("/admin/customers"),

@@ -151,6 +151,35 @@ class StaffReply(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
 
 
+class SourceRef(BaseModel):
+    id: str
+    source: str
+    url: str | None = None
+
+
+class ReplySuggestion(BaseModel):
+    label: str                              # "Trả lời thẳng" | "Đồng cảm" | "Hỏi thêm"
+    text: str
+    sources: list[SourceRef] = []           # đoạn tài liệu làm căn cứ (đã lọc: chỉ nguồn thật sự được đưa cho model)
+
+
+class SuggestCustomer(BaseModel):
+    customer_id: str
+    name: str | None = None
+    orders: list[str] = []
+
+
+class SuggestOut(BaseModel):
+    user_id: str
+    summary: str                            # khách đang cần gì
+    next_action: str | None = None          # việc nhân viên nên làm tiếp
+    suggestions: list[ReplySuggestion]
+    customer: SuggestCustomer | None = None
+    documents: list[SourceRef] = []         # các đoạn tài liệu đã tra
+    based_on: int                           # số tin trong hội thoại lúc soạn
+    generated_at: str
+
+
 class Stats(BaseModel):
     open_tickets: int
     pending_refunds: int

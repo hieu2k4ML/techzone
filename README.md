@@ -120,6 +120,7 @@ npm run dev                             # http://localhost:3000
   - Gửi tin qua **SSE** (`POST /chat/stream`, `POST /customer/chat/stream`): khung chat hiện từng bước đang chạy ("Đang phân tích câu hỏi", "Agent Tra cứu đơn đang tra cứu đơn hàng", "Supervisor đang kiểm tra câu trả lời"...), rồi câu trả lời hiện dần. Sự kiện: `status` → `done` (cùng dạng `ChatOut`) hoặc `error`. Câu trả lời chỉ gửi khi Supervisor đã duyệt xong, nên không bao giờ hiện bản nháp bị loại. Khách đóng tab giữa chừng thì lượt chat vẫn chạy xong và được lưu.
   - Tin nhân viên, tiếp quản / trả lại bot, thông báo chủ động hiện **ngay** nhờ kênh sự kiện SSE (`GET /chat/{user_id}/events`, `GET /customer/chat/events`, sự kiện `conversation`). Kênh này nằm trong bộ nhớ một tiến trình (`app/events.py`); chạy nhiều worker thì khung chat vẫn hỏi lại mỗi 30 giây để dự phòng. Mỗi câu trả lời của bot có nút 👍/👎.
 - `/admin`: dashboard. Các tab: Phiếu, Hoàn tiền, Hội thoại, **Đơn hàng** (tạo đơn cho khách đã đăng ký, chuyển trạng thái đang giao → đã giao / huỷ), **Khách hàng**, Thống kê, Nhân viên (chỉ admin).
+- `/workspace`: nút **AI gợi ý** trong ô trả lời. AI đọc khoảng 12 tin gần nhất, hồ sơ và tối đa 5 đơn gần đây của khách (nếu đã xác thực), cùng các đoạn chính sách liên quan (RAG). Kết quả là 2–3 bản nháp ("Trả lời thẳng", "Đồng cảm", "Hỏi thêm"), mỗi bản kèm nguồn tài liệu làm căn cứ, cùng một câu tóm tắt khách cần gì và việc nên làm tiếp. Nhân viên bấm gửi luôn hoặc sửa trước khi gửi. Gợi ý chỉ là bản nháp: không gửi gì cho khách, không thực hiện thao tác nào (hoàn tiền / huỷ đơn vẫn qua Action Gateway). Nguồn mà model ghi ra được lọc lại theo đúng các đoạn đã tra, nên không bịa được. Khách nhắn thêm thì hiện nhãn "Có tin mới · soạn lại". Mỗi lần bấm tốn 1 lượt gọi LLM; mỗi nhân viên được tối đa `RATE_LIMIT_SUGGEST_PER_MINUTE` (mặc định 10) lần/phút.
 - Token khách (`typ=customer`) và token nhân viên (`typ=staff`) tách biệt: token khách không gọi được `/admin/*`.
 - Trang mô phỏng (đóng vai khách mẫu) **đã bỏ**. `/` chuyển sang `/chat`.
 - Backend cho phép CORS từ `FRONTEND_ORIGINS` (mặc định `http://localhost:3000`).
@@ -482,7 +483,7 @@ tests/               unit test + test luồng graph với LLM giả
 - [x] Action Gateway: quyền hạn, điều kiện, phê duyệt theo số tiền / mức xác thực, kiểm tra lại khi duyệt, nhật ký
 - [x] Semantic cache (exact / pgvector / từ khoá) cho chatbot CSKH và trợ lý hướng dẫn
 - [x] Phân tích khách hàng: Knowledge Graph, hành trình ý định, CLV + dự báo + hàng đợi ưu tiên, gom cụm khiếu nại + xu hướng, dự báo hài lòng
-- [ ] API gợi ý trả lời bằng AI cho nhân viên (hiện chỉ có trong demo)
+- [x] API gợi ý trả lời bằng AI cho nhân viên: `POST /admin/conversations/{user_id}/suggest` (`app/suggest.py`), nút "AI gợi ý" trong Workspace
 - [x] Kênh Telegram + web chat (thay Zalo OA)
 - [x] Đăng nhập nhân viên + phân quyền; nhân viên tiếp quản hội thoại; thống kê + đánh giá 👍/👎; giới hạn tần suất
 - [x] Web chat: nhận tin nhân viên qua SSE thay cho hỏi định kỳ; gửi tin dạng stream có tiến độ từng bước

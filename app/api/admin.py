@@ -14,10 +14,11 @@ from app.data_store import get_store
 from app.events import conversation_changed
 from app.graph import append_message, get_graph
 from app.persistence import get_persistence
+from app.ratelimit import get_limiter
 from app.schemas import (Analytics, Conversation, ConversationSummary, CustomerOut, Order, OrderCreate, OrderStatusUpdate,
                          ProductCreate, ProductOut, ProductUpdate,
-                         RefundDecision, RefundRequest, StaffApprove, StaffCreate, StaffOut, StaffReply, StaffUpdate, Stats, Ticket,
-                         TicketUpdate)
+                         RefundDecision, RefundRequest, StaffApprove, StaffCreate, StaffOut, StaffReply, StaffUpdate, Stats,
+                         SuggestOut, Ticket, TicketUpdate)
 
 router = APIRouter(prefix="/admin", tags=["dashboard"], dependencies=[Depends(current_staff)])
 
@@ -127,6 +128,23 @@ async def release(user_id: str):
     async with runtime.state.locks[user_id]:
         await run_in_threadpool(_set_mode, user_id, "bot", None)
     return runtime.conversation(user_id, with_trace=True)
+
+
+@router.post("/conversations/{user_id}/suggest", response_model=SuggestOut)
+async def suggest_reply(user_id: str, staff: dict = Depends(current_staff)):
+    """AI soạn 2-3 bản nháp trả lời khách (có trích nguồn tài liệu) cho nhân viên chọn / sửa. Không gửi gì cho khách."""
+    from app import suggest
+
+    d = await get_limiter().hit(f"suggest:{staff['username']}", get_settings().rate_limit_suggest_per_minute, 60)
+    if not d.allowed:
+        raise HTTPException(429, f"Gợi ý quá nhanh, thử lại sau {d.retry_after} giây", headers={"Retry-After": str(d.retry_after)})
+    values = (await run_in_threadpool(get_graph().get_state, {"configurable": {"thread_id": user_id}})).values
+    if not values:
+        raise HTTPException(404, "Chưa có hội thoại với khách này")
+    try:
+        return await run_in_threadpool(suggest.suggest, user_id, values)
+    except suggest.SuggestError as e:
+        raise HTTPException(503 if e.__cause__ else 409, str(e)) from None
 
 
 @router.post("/reply", response_model=Conversation)

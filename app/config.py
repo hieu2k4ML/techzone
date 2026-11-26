@@ -98,6 +98,7 @@ class Settings(BaseSettings):
     rate_limit_user_per_minute: int = 12    # mỗi khách (web hoặc Telegram) tối đa N tin/phút
     rate_limit_ip_per_minute: int = 40      # web: mỗi IP tối đa N tin/phút (chặn đổi mã khách để lách giới hạn)
     rate_limit_login_per_5min: int = 10     # đăng nhập sai liên tục từ một IP
+    rate_limit_suggest_per_minute: int = 10  # mỗi nhân viên tối đa N lần bấm "AI gợi ý"/phút (mỗi lần tốn 1 lượt gọi LLM)
 
     # --- Thống kê ---
     report_tz_offset_hours: int = 7         # ngày trong báo cáo tính theo giờ Việt Nam

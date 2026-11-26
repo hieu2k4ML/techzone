@@ -35,7 +35,7 @@ import { useToast } from "@/components/ui";
 import { api, ApiError, fmtClock, session, vnd } from "@/lib/api";
 import { demoData, type DemoData } from "@/lib/demo";
 import { ORDER_STATUS } from "@/lib/orders";
-import type { Conversation, ConversationSummary, Customer, Message, Order, TurnTrace } from "@/lib/types";
+import type { Conversation, ConversationSummary, Customer, Message, Order, SuggestOut, TurnTrace } from "@/lib/types";
 import {
   agentChain,
   agentLabel,
@@ -470,6 +470,8 @@ function Thread({
 
       <Composer
         key={summary.user_id}
+        userId={summary.user_id}
+        messageCount={count}
         suggestion={suggestion}
         channel={summary.channel}
         claimed={!!claimed}
@@ -621,12 +623,16 @@ function Reasoning({ t }: { t: TurnTrace }) {
 }
 
 function Composer({
+  userId,
+  messageCount,
   suggestion,
   channel,
   claimed,
   demo,
   onSend,
 }: {
+  userId: string;
+  messageCount: number;
   suggestion?: string;
   channel: string;
   claimed: boolean;
@@ -635,7 +641,15 @@ function Composer({
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const [showSuggestion, setShowSuggestion] = useState(!!suggestion);
+  // Demo: một gợi ý dựng sẵn ở frontend. Thật: bấm "AI gợi ý" để backend soạn 2–3 bản nháp có trích nguồn.
+  const [draft, setDraft] = useState<SuggestOut | null>(() =>
+    demo && suggestion
+      ? { user_id: userId, summary: "", next_action: null, suggestions: [{ label: "Gợi ý", text: suggestion, sources: [] }], customer: null, documents: [], based_on: messageCount, generated_at: "" }
+      : null,
+  );
+  const [pick, setPick] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [suggestError, setSuggestError] = useState<string | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
 
   const send = async (t: string) => {
@@ -644,25 +658,116 @@ function Composer({
     setBusy(false);
     if (ok) {
       setText("");
-      setShowSuggestion(false);
+      setDraft(null);
     }
   };
+
+  const generate = async () => {
+    if (demo || loading) return;
+    setLoading(true);
+    setSuggestError(null);
+    try {
+      setDraft(await api.suggestReply(userId));
+      setPick(0);
+    } catch (e) {
+      setSuggestError(e instanceof ApiError ? e.message : "Chưa soạn được gợi ý");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const current = draft?.suggestions[pick] ?? draft?.suggestions[0];
+  const stale = !!draft && !demo && messageCount > draft.based_on;
 
   return (
     <div className="border-t border-slate-100 p-4 dark:border-white/5">
       <div className="rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition focus-within:border-blue-300 focus-within:ring-4 focus-within:ring-blue-500/10 dark:border-white/10 dark:bg-white/[0.02]">
-        {suggestion && showSuggestion && (
+        {loading && (
+          <div className="m-2 mb-0 space-y-2 rounded-lg border border-indigo-100 bg-indigo-50/60 p-3 dark:border-indigo-500/20 dark:bg-indigo-500/10">
+            <div className="flex items-center gap-1.5 text-[12px] font-medium text-indigo-700 dark:text-indigo-300">
+              <Sparkles className="size-3.5 animate-pulse" /> AI đang đọc hội thoại, đơn hàng và chính sách…
+            </div>
+            <div className="h-3 w-11/12 animate-pulse rounded bg-indigo-100/80 dark:bg-white/10" />
+            <div className="h-3 w-3/4 animate-pulse rounded bg-indigo-100/80 dark:bg-white/10" />
+          </div>
+        )}
+        {!loading && draft && current && (
           <div className="m-2 mb-0 rounded-lg border border-indigo-100 bg-indigo-50/60 p-3 dark:border-indigo-500/20 dark:bg-indigo-500/10">
             <div className="flex items-center gap-1.5 text-[12px] font-medium text-indigo-700 dark:text-indigo-300">
               <Sparkles className="size-3.5" /> Gợi ý trả lời từ AI
-              <button onClick={() => setShowSuggestion(false)} className="ml-auto rounded p-0.5 text-indigo-400 hover:bg-indigo-100 hover:text-indigo-700" aria-label="Ẩn gợi ý">
-                <X className="size-3.5" />
-              </button>
+              {stale && (
+                <button onClick={generate} className="ml-2 rounded-full bg-amber-50 px-2 py-px text-[11px] font-medium text-amber-700 ring-1 ring-amber-200/70 hover:bg-amber-100">
+                  Có tin mới · soạn lại
+                </button>
+              )}
+              <span className="ml-auto flex items-center gap-0.5">
+                {!demo && (
+                  <button onClick={generate} className="rounded p-0.5 text-indigo-400 hover:bg-indigo-100 hover:text-indigo-700" aria-label="Soạn lại" title="Soạn lại">
+                    <RotateCcw className="size-3.5" />
+                  </button>
+                )}
+                <button onClick={() => setDraft(null)} className="rounded p-0.5 text-indigo-400 hover:bg-indigo-100 hover:text-indigo-700" aria-label="Ẩn gợi ý">
+                  <X className="size-3.5" />
+                </button>
+              </span>
             </div>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-slate-700 dark:text-slate-200">{suggestion}</p>
+            {draft.summary && (
+              <p className="mt-1.5 text-[12px] text-slate-500 dark:text-slate-400">
+                <span className="font-medium text-slate-600 dark:text-slate-300">Khách cần: </span>
+                {draft.summary}
+                {draft.next_action && (
+                  <>
+                    <span className="text-slate-300"> · </span>
+                    <span className="font-medium text-slate-600 dark:text-slate-300">Nên làm: </span>
+                    {draft.next_action}
+                  </>
+                )}
+              </p>
+            )}
+            {draft.suggestions.length > 1 && (
+              <div className="mt-2 flex flex-wrap gap-1" role="tablist">
+                {draft.suggestions.map((s, i) => (
+                  <button
+                    key={i}
+                    role="tab"
+                    aria-selected={i === pick}
+                    onClick={() => setPick(i)}
+                    className={`rounded-md px-2 py-0.5 text-[11.5px] font-medium transition ${
+                      i === pick
+                        ? "bg-white text-indigo-700 shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-indigo-200 dark:bg-white/10 dark:text-indigo-200 dark:ring-indigo-500/30"
+                        : "text-slate-500 hover:text-indigo-700"
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <p className="mt-2 whitespace-pre-wrap text-[13px] leading-relaxed text-slate-700 dark:text-slate-200">{current.text}</p>
+            {current.sources.length > 0 && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] text-slate-400">Căn cứ:</span>
+                {current.sources.map((s) => {
+                  const cls =
+                    "inline-flex max-w-[16rem] items-center gap-1 truncate rounded-md bg-white px-1.5 py-0.5 text-[11px] text-slate-600 ring-1 ring-slate-200 dark:bg-white/5 dark:text-slate-300 dark:ring-white/10";
+                  return s.url ? (
+                    <a key={s.id} href={s.url} target="_blank" rel="noreferrer" className={`${cls} hover:text-blue-600`} title={s.source}>
+                      <FileText className="size-3 shrink-0" />
+                      <span className="truncate">{s.source}</span>
+                      <ExternalLink className="size-2.5 shrink-0" />
+                    </a>
+                  ) : (
+                    <span key={s.id} className={cls} title={s.source}>
+                      <FileText className="size-3 shrink-0" />
+                      <span className="truncate">{s.source}</span>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
             <div className="mt-2.5 flex gap-2">
               <button
-                onClick={() => send(suggestion)}
+                onClick={() => send(current.text)}
                 disabled={busy}
                 className="inline-flex h-7 items-center gap-1.5 rounded-md bg-blue-600 px-2.5 text-[12px] font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
               >
@@ -670,8 +775,8 @@ function Composer({
               </button>
               <button
                 onClick={() => {
-                  setText(suggestion);
-                  setShowSuggestion(false);
+                  setText(current.text);
+                  setDraft(null);
                   setTimeout(() => ref.current?.focus(), 0);
                 }}
                 className="inline-flex h-7 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-[12px] font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/10 dark:bg-transparent dark:text-slate-200"
@@ -679,6 +784,14 @@ function Composer({
                 <Pencil className="size-3" /> Chỉnh sửa
               </button>
             </div>
+          </div>
+        )}
+        {suggestError && !loading && (
+          <div className="m-2 mb-0 flex items-center gap-2 rounded-lg bg-rose-50 px-3 py-1.5 text-[12px] text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+            {suggestError}
+            <button onClick={() => setSuggestError(null)} className="ml-auto rounded p-0.5 hover:bg-rose-100" aria-label="Đóng">
+              <X className="size-3.5" />
+            </button>
           </div>
         )}
         <textarea
@@ -693,6 +806,16 @@ function Composer({
           className="block w-full resize-none bg-transparent px-4 py-3 text-[14px] text-slate-800 outline-none placeholder:text-slate-400 dark:text-slate-100"
         />
         <div className="flex items-center gap-3 px-3 pb-3">
+          {!demo && (
+            <button
+              onClick={generate}
+              disabled={loading}
+              title="AI soạn 2–3 bản nháp dựa trên hội thoại, đơn hàng và chính sách"
+              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-2.5 text-[12px] font-medium text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-60 dark:border-indigo-500/30 dark:bg-indigo-500/10 dark:text-indigo-300"
+            >
+              <Sparkles className={`size-3.5 ${loading ? "animate-pulse" : ""}`} /> {loading ? "Đang soạn…" : "AI gợi ý"}
+            </button>
+          )}
           <span className="text-[11.5px] text-slate-400">
             {claimed ? "Bạn đang tiếp quản" : "Gửi tin sẽ tiếp quản hội thoại"}
             {demo && " · demo, không gửi thật"}

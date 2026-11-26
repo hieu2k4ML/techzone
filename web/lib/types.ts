@@ -254,3 +254,17 @@ export interface ProductFull extends Product {
 }
 
 export type ProductInput = Omit<ProductFull, "active" | "updated_at" | "updated_by">;
+
+// AI gợi ý trả lời cho nhân viên (POST /admin/conversations/{id}/suggest)
+export type SourceRef = { id: string; source: string; url?: string | null };
+export type ReplySuggestion = { label: string; text: string; sources: SourceRef[] };
+export type SuggestOut = {
+  user_id: string;
+  summary: string;
+  next_action: string | null;
+  suggestions: ReplySuggestion[];
+  customer: { customer_id: string; name: string | null; orders: string[] } | null;
+  documents: SourceRef[];
+  based_on: number;
+  generated_at: string;
+};
