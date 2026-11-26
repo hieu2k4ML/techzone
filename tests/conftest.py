@@ -25,6 +25,7 @@ os.environ["RATE_LIMIT_USER_PER_MINUTE"] = "10000"
 os.environ["RATE_LIMIT_IP_PER_MINUTE"] = "10000"
 os.environ["RATE_LIMIT_LOGIN_PER_5MIN"] = "10000"
 os.environ["RATE_LIMIT_REGISTER_PER_HOUR"] = "10000"
+os.environ["RATE_LIMIT_ORDERS_PER_HOUR"] = "10000"
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

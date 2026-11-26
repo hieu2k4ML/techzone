@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { Nav } from "@/components/Nav";
+import { CartDrawer } from "@/components/shop/ShopUI";
 import { ToastProvider } from "@/components/ui";
 import "./globals.css";
 
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <ToastProvider>
           <Nav />
           <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6">{children}</main>
+          <CartDrawer />
         </ToastProvider>
       </body>
     </html>

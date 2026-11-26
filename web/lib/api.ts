@@ -4,6 +4,7 @@ import type {
   Analytics,
   Channels,
   ChatOut,
+  CheckoutIn,
   Conversation,
   ConversationSummary,
   Customer,
@@ -15,7 +16,11 @@ import type {
   Product,
   ProductFull,
   ProductInput,
+  Quote,
+  QuoteIn,
   RefundRequest,
+  ShopOptions,
+  ShopProduct,
   Staff,
   StaffRole,
   Stats,
@@ -263,6 +268,18 @@ export const api = {
     request<CustomerLoginOut>("/customer/login", { method: "POST", body: json({ login, password }) }),
   customerMe: () => cust<Customer>("/customer/me"),
   customerOrders: () => cust<Order[]>("/customer/orders"),
+  customerOrder: (id: string) => cust<Order>(`/customer/orders/${encodeURIComponent(id)}`),
+  placeOrder: (body: CheckoutIn) => cust<Order>("/customer/orders", { method: "POST", body: json(body) }),
+  cancelOrder: (id: string, reason?: string) =>
+    cust<{ status: string; order: Order; refund: { amount?: number; status: string } | null }>(`/customer/orders/${encodeURIComponent(id)}/cancel`, {
+      method: "POST",
+      body: json({ reason: reason || null }),
+    }),
+
+  // ---- cửa hàng công khai
+  shopProducts: () => request<ShopProduct[]>("/shop/products"),
+  shopOptions: () => request<ShopOptions>("/shop/options"),
+  quote: (body: QuoteIn) => request<Quote>("/shop/quote", { method: "POST", body: json(body) }),
   customerChat: (text: string) => cust<ChatOut>("/customer/chat", { method: "POST", body: json({ text }) }),
   customerMessages: () => cust<Conversation>("/customer/chat/messages"),
   customerHandoff: () => cust<HandoffOut>("/customer/chat/handoff", { method: "POST" }),
@@ -304,6 +321,7 @@ export const api = {
   orders: () => admin<Order[]>("/admin/orders"),
   createOrder: (body: { customer_phone: string; items: { sku: string; qty: number }[]; shipping_address: string; payment_method: string }) =>
     admin<Order>("/admin/orders", { method: "POST", body: json(body) }),
+  confirmPayment: (id: string) => admin<Order>(`/admin/orders/${encodeURIComponent(id)}/payment-received`, { method: "POST" }),
   updateOrder: (id: string, body: { status: OrderStatus; carrier?: string | null; tracking_no?: string | null }) =>
     admin<Order>(`/admin/orders/${encodeURIComponent(id)}`, { method: "PATCH", body: json(body) }),
 

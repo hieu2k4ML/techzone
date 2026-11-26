@@ -158,6 +158,9 @@ def _order(order_id: str | None) -> dict | None:
 
 
 def _prepaid(order: dict) -> bool:
+    """Khách đã trả tiền trước (huỷ / trả hàng thì phải hoàn tiền). Đơn chuyển khoản đặt trên web mà chưa chuyển tiền thì không."""
+    if order.get("payment_status") == "awaiting_payment":
+        return False
     return (order.get("payment_method") or "").strip().lower() not in ("", "cod")
 
 
@@ -334,6 +337,9 @@ def _cancel_execute(p: dict, f: dict, approver: Actor | None, rec: dict) -> dict
     updated = get_persistence().orders.update(order["order_id"], {
         "status": "cancelled", "cancelled_by": by, "cancel_reason": p.get("reason"),
         "tracking_events": _tracking(order, "Đơn hàng đã huỷ" + (f" ({p['reason']})" if p.get("reason") else ""))})
+    if order["status"] in ("pending", "confirmed"):  # hàng chưa rời kho: trả lại tồn kho đã giữ (đơn đặt trên web)
+        from app.checkout import restock
+        restock(updated)
     refund = _chain_refund_after_cancel(updated, rec)
     return {"order_id": order["order_id"], "status": "cancelled", "refund": refund}
 
@@ -411,6 +417,9 @@ def _status_eval(p: dict, actor: Actor, now: datetime) -> Evaluation:
     checks.append(Check("transition", ok, f"Chuyển '{order['status']}' -> '{target}'" + ("" if ok else " không hợp lệ")))
     if target == "shipping":
         checks.append(Check("carrier", bool(p.get("carrier")), "Có đơn vị vận chuyển" if p.get("carrier") else "Cần đơn vị vận chuyển khi chuyển sang đang giao"))
+        paid = order.get("payment_status") != "awaiting_payment"
+        checks.append(Check("paid", paid, "Đã thanh toán hoặc thu khi nhận hàng" if paid
+                            else "Đơn chuyển khoản chưa nhận được tiền: xác nhận thanh toán trước khi giao"))
     return Evaluation(checks, {"order_id": order["order_id"], "customer_id": order["customer_id"], "from": order["status"], "to": target,
                                "prepaid": _prepaid(order)})
 
@@ -444,6 +453,9 @@ def _status_execute(p: dict, f: dict, approver: Actor | None, rec: dict) -> dict
     updated = get_persistence().orders.update(order["order_id"], changes)
     out = {"order_id": order["order_id"], "status": target}
     if target == "cancelled":
+        if order["status"] in ("pending", "confirmed"):
+            from app.checkout import restock
+            restock(updated)
         out["refund"] = _chain_refund_after_cancel(updated, rec)
     return out
 

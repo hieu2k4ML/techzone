@@ -339,6 +339,29 @@ class OrderCreate(BaseModel):
     payment_method: Literal["COD", "bank_transfer", "card", "installment"] = "COD"
 
 
+ShopCity = Literal["Hà Nội", "TP. Hồ Chí Minh", "Đà Nẵng", "Tỉnh thành khác"]
+
+
+class QuoteIn(BaseModel):
+    items: list[OrderItemIn] = Field(min_length=1, max_length=20)
+    city: ShopCity
+    delivery: Literal["standard", "express"] = "standard"
+    payment_method: Literal["COD", "bank_transfer"] = "COD"
+
+
+class CheckoutIn(QuoteIn):
+    """Khách đã đăng nhập tự đặt hàng."""
+    recipient_name: str = Field(min_length=2, max_length=80)
+    recipient_phone: str = Field(pattern=PHONE)
+    address: str = Field(min_length=10, max_length=300, description="Số nhà, đường, phường/xã, quận/huyện")
+    note: str | None = Field(default=None, max_length=300)
+    checkout_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,64}$", description="Khoá chống tạo đơn trùng")
+
+
+class CancelIn(BaseModel):
+    reason: str | None = Field(default=None, max_length=200)
+
+
 class OrderStatusUpdate(BaseModel):
     status: OrderStatus
     carrier: str | None = Field(default=None, max_length=40)

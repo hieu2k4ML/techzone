@@ -9,7 +9,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
-from app import runtime
+from app import actions, checkout, runtime
+from app.actions import Actor
 from app.api.public import client_ip, log
 from app.auth import authenticate_customer, create_customer_token, current_customer, hash_password
 from app.channels.telegram import RateLimited
@@ -17,7 +18,7 @@ from app.config import get_settings
 from app.data_store import get_store, normalize_phone
 from app.persistence import get_persistence
 from app.ratelimit import get_limiter
-from app.schemas import (ChatOut, Conversation, CustomerChatIn, CustomerLogin, CustomerLoginOut, CustomerOut, CustomerRegister,
+from app.schemas import (CancelIn, ChatOut, CheckoutIn, Conversation, CustomerChatIn, CustomerLogin, CustomerLoginOut, CustomerOut, CustomerRegister,
                          FeedbackIn, FeedbackOut, HandoffOut, Order)
 
 router = APIRouter(prefix="/customer", tags=["tài khoản khách hàng"])
@@ -61,7 +62,53 @@ def me(customer: dict = Depends(current_customer)):
 
 @router.get("/orders", response_model=list[Order])
 def my_orders(customer: dict = Depends(current_customer)):
-    return get_store().orders_of(customer["customer_id"])
+    return [_customer_view(o) for o in get_store().orders_of(customer["customer_id"])]
+
+
+def _customer_view(order: dict) -> dict:
+    out = {k: v for k, v in order.items() if k not in ("allocations", "checkout_id", "restocked")}
+    if order.get("payment_status") == "awaiting_payment" and order.get("status") != "cancelled":
+        out["bank"] = checkout.bank_instructions(order)
+    return out
+
+
+@router.post("/orders", status_code=201)
+async def place_order(body: CheckoutIn, request: Request, customer: dict = Depends(current_customer)):
+    """Khách đặt hàng: giá và phí ship tính lại ở server, giữ hàng ngay (trừ tồn kho). Gửi lại cùng checkout_id trả về đơn cũ."""
+    d = await get_limiter().hit(f"order:{customer['customer_id']}", get_settings().rate_limit_orders_per_hour, 3600)
+    if not d.allowed:
+        raise HTTPException(429, f"Anh/chị đặt quá nhiều đơn, thử lại sau {d.retry_after // 60 + 1} phút",
+                            headers={"Retry-After": str(d.retry_after)})
+    try:
+        order = await run_in_threadpool(checkout.place_order, customer, body.model_dump())
+    except checkout.CheckoutError as e:
+        raise HTTPException(409, str(e)) from None
+    return _customer_view(order)
+
+
+@router.get("/orders/{order_id}")
+def my_order(order_id: str, customer: dict = Depends(current_customer)):
+    order = get_store().get_order(order_id)
+    if not order or order["customer_id"] != customer["customer_id"]:
+        raise HTTPException(404, "Không tìm thấy đơn hàng")
+    return _customer_view(order)
+
+
+@router.post("/orders/{order_id}/cancel")
+async def cancel_order(order_id: str, body: CancelIn, customer: dict = Depends(current_customer)):
+    """Khách tự huỷ đơn chưa bàn giao vận chuyển. Đi qua Action Gateway (kiểm tra chủ đơn, trạng thái, ghi nhật ký,
+    tự yêu cầu hoàn tiền nếu đã trả trước)."""
+    actor = Actor.bot("customer_portal", customer["customer_id"], "account")
+    params = {"order_id": order_id.strip().upper(), "customer_confirmed": True, "reason": body.reason or "Khách tự huỷ trên website"}
+    rec = await run_in_threadpool(actions.request, "order.cancel", params, actor,
+                                  idempotency_key=f"web-cancel:{params['order_id']}")
+    if rec["status"] in ("blocked", "denied", "failed"):
+        failed = [c["detail"] for c in rec.get("checks") or [] if c.get("blocking", True) and not c.get("ok")]
+        if any(c["name"] in ("order_exists", "ownership") and not c["ok"] for c in rec.get("checks") or []):
+            raise HTTPException(404, "Không tìm thấy đơn hàng")
+        raise HTTPException(409, "; ".join(failed) or (rec.get("result") or {}).get("error") or rec.get("note") or "Không huỷ được đơn")
+    return {"status": rec["status"], "order": _customer_view(get_store().get_order(params["order_id"])),
+            "refund": (rec.get("result") or {}).get("refund")}
 
 
 @router.post("/chat", response_model=ChatOut)

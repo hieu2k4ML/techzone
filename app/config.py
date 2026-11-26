@@ -81,6 +81,10 @@ class Settings(BaseSettings):
     # Khách CHƯA đăng nhập ở web chat: "guide" = trợ lý hướng dẫn sử dụng website, "support" = chatbot CSKH nhiều agent
     web_guest_bot: str = "guide"
     hotline: str = "1900 1234"
+    # Tài khoản nhận chuyển khoản hiển thị khi khách đặt hàng (giá trị mẫu: đặt lại trong .env khi chạy thật)
+    bank_name: str = "Vietcombank"
+    bank_account_no: str = "0000 1234 5678"
+    bank_account_name: str = "CONG TY TECHZONE (TAI KHOAN MAU)"
     # Ngày "hôm nay" của hệ thống. Để trống = dùng ngày thật; dữ liệu mẫu được sinh quanh 2026-11-24.
     today_override: str | None = "2026-11-24T09:00:00"
 
@@ -98,6 +102,7 @@ class Settings(BaseSettings):
     rate_limit_user_per_minute: int = 12    # mỗi khách (web hoặc Telegram) tối đa N tin/phút
     rate_limit_ip_per_minute: int = 40      # web: mỗi IP tối đa N tin/phút (chặn đổi mã khách để lách giới hạn)
     rate_limit_login_per_5min: int = 10     # đăng nhập sai liên tục từ một IP
+    rate_limit_orders_per_hour: int = 10    # mỗi khách tối đa N đơn đặt trên web/giờ (chặn giữ hàng ảo)
     rate_limit_suggest_per_minute: int = 10  # mỗi nhân viên tối đa N lần bấm "AI gợi ý"/phút (mỗi lần tốn 1 lượt gọi LLM)
 
     # --- Thống kê ---

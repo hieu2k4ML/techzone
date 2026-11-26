@@ -31,7 +31,26 @@ class ProductRepo(Protocol):
     def list(self, include_inactive: bool = False) -> list[dict]: ...
     def create(self, product: dict, by: str | None = None) -> dict: ...
     def update(self, sku: str, changes: dict, by: str | None = None) -> dict | None: ...
+    def adjust_stock(self, moves: list[tuple[str, str, int]]) -> None: ...
     def version(self) -> str: ...
+    def stock_version(self) -> str: ...
+
+
+class OutOfStock(ValueError):
+    """Không đủ hàng để trừ tồn kho (không trừ gì cả)."""
+
+
+def _apply_moves(stocks: dict[str, dict], names: dict[str, str], moves: list[tuple[str, str, int]]) -> dict[str, dict]:
+    """Tính tồn kho mới cho các SKU; raise OutOfStock nếu có kho bị âm. stocks: sku -> {thành phố: số}."""
+    new = {sku: dict(st or {}) for sku, st in stocks.items()}
+    for sku, city, delta in moves:
+        if sku not in new:
+            raise OutOfStock(f"Không có sản phẩm mã {sku}")
+        v = int(new[sku].get(city, 0)) + delta
+        if v < 0:
+            raise OutOfStock(f"{names.get(sku, sku)} không đủ hàng tại kho {city}")
+        new[sku][city] = v
+    return new
 
 
 class MemoryProductRepo:
@@ -39,6 +58,7 @@ class MemoryProductRepo:
         self._rows: dict[str, dict] = {}
         self._lock = threading.Lock()
         self._ver = 0
+        self._stock_ver = 0
         for p in seed if seed is not None else seed_products():
             self._rows[p["sku"]] = {**p, "active": p.get("active", True), "updated_at": _now(), "updated_by": None}
 
@@ -67,8 +87,21 @@ class MemoryProductRepo:
             self._ver += 1
         return self.get(sku)
 
+    def adjust_stock(self, moves):
+        """Trừ / cộng tồn kho (sku, thành phố, delta) theo kiểu tất cả hoặc không gì cả (khách đặt hàng, huỷ đơn)."""
+        with self._lock:
+            skus = {m[0] for m in moves}
+            new = _apply_moves({s: self._rows[s]["stock"] for s in skus if s in self._rows},
+                               {s: self._rows[s]["name"] for s in skus if s in self._rows}, moves)
+            for sku, st in new.items():
+                self._rows[sku]["stock"] = st
+            self._stock_ver += 1
+
     def version(self):
         return f"m{self._ver}"
+
+    def stock_version(self):
+        return f"s{self._stock_ver}"
 
 
 class PostgresProductRepo:
@@ -87,7 +120,8 @@ class PostgresProductRepo:
         updated_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
         updated_by       TEXT
     );
-    CREATE INDEX IF NOT EXISTS products_category_idx ON products (category, price)
+    CREATE INDEX IF NOT EXISTS products_category_idx ON products (category, price);
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS stock_rev BIGINT NOT NULL DEFAULT 0
     """
     COLS = "sku, name, category, brand, price, specs, warranty_months, stock, description, active, updated_at, updated_by"
 
@@ -148,6 +182,21 @@ class PostgresProductRepo:
             row = conn.execute(f"UPDATE products SET {sets}, updated_at = now(), updated_by = %s WHERE sku = %s RETURNING {self.COLS}",
                                [*(self._val(k, v) for k, v in allowed.items()), by, sku]).fetchone()
         return self._row(row)
+
+    def adjust_stock(self, moves):
+        """Trừ / cộng tồn kho trong một transaction, khoá các dòng sản phẩm liên quan (FOR UPDATE) để hai khách đặt cùng lúc
+        không bán quá số hàng còn. Không đổi updated_at (để không làm mất semantic cache chính sách), chỉ tăng stock_rev."""
+        from psycopg.types.json import Jsonb
+        skus = sorted({m[0] for m in moves})
+        with self.pool.connection() as conn, conn.transaction():
+            rows = conn.execute("SELECT sku, name, stock FROM products WHERE sku = ANY(%s) ORDER BY sku FOR UPDATE", (skus,)).fetchall()
+            new = _apply_moves({r["sku"]: r["stock"] for r in rows}, {r["sku"]: r["name"] for r in rows}, moves)
+            for sku, st in new.items():
+                conn.execute("UPDATE products SET stock = %s, stock_rev = stock_rev + 1 WHERE sku = %s", (Jsonb(st), sku))
+
+    def stock_version(self):
+        with self.pool.connection() as conn:
+            return f"s{conn.execute('SELECT coalesce(sum(stock_rev), 0) AS n FROM products').fetchone()['n']}"
 
     def version(self):
         """Đổi khi có sản phẩm được thêm/sửa (dùng để làm mới cache danh mục và semantic cache)."""

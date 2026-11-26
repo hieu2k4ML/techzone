@@ -258,6 +258,23 @@ def create_order(body: OrderCreate, staff: dict = Depends(current_staff)):
     return get_persistence().orders.create(order)
 
 
+@router.post("/orders/{order_id}/payment-received", response_model=Order)
+def confirm_payment(order_id: str, staff: dict = Depends(current_staff)):
+    """Nhân viên xác nhận đã nhận tiền chuyển khoản của đơn đặt trên web (sau đó mới chuyển sang đang giao được)."""
+    p = get_persistence()
+    order = p.orders.get(order_id.strip().upper())
+    if not order:
+        raise HTTPException(404, "Không tìm thấy đơn hàng")
+    if order.get("payment_status") != "awaiting_payment":
+        raise HTTPException(409, "Đơn này không chờ chuyển khoản")
+    if order["status"] == "cancelled":
+        raise HTTPException(409, "Đơn đã huỷ")
+    now = get_settings().now().isoformat(timespec="seconds")
+    return p.orders.update(order["order_id"], {
+        "payment_status": "paid", "paid_at": now, "payment_confirmed_by": staff["username"],
+        "tracking_events": [*order.get("tracking_events", []), {"time": now, "event": "Đã nhận thanh toán chuyển khoản"}]})
+
+
 @router.patch("/orders/{order_id}", response_model=Order)
 def update_order_status(order_id: str, body: OrderStatusUpdate, response: Response, staff: dict = Depends(current_staff)):
     """Cập nhật trạng thái đơn qua Action Gateway: kiểm tra luồng trạng thái, ghi nhật ký; nhân viên huỷ đơn đang giao cần

@@ -6,9 +6,10 @@ import { useEffect, useState } from "react";
 import { AccountPortal } from "@/components/AccountPortal";
 import { Badge } from "@/components/Badge";
 import { ChatIcon } from "@/components/icons";
-import { Avatar } from "@/components/ui";
-import { api, customerSession, fmtTime, vnd } from "@/lib/api";
-import { ORDER_STATUS } from "@/lib/orders";
+import { BankBox } from "@/components/shop/BankBox";
+import { Avatar, useToast } from "@/components/ui";
+import { api, ApiError, customerSession, fmtTime, vnd } from "@/lib/api";
+import { ORDER_STATUS, PAYMENT } from "@/lib/orders";
 import type { Customer, Order } from "@/lib/types";
 
 export default function AccountPage() {
@@ -17,6 +18,8 @@ export default function AccountPage() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [portal, setPortal] = useState(false);
+  const [cancelling, setCancelling] = useState<string | null>(null);
+  const toast = useToast();
 
   useEffect(() => {
     // Chưa đăng nhập tài khoản khách: hiện cổng 3 vai trò (khách hàng / nhân viên / quản trị viên)
@@ -28,6 +31,20 @@ export default function AccountPage() {
     api.customerMe().then(setMe).catch(() => {});
     api.customerOrders().then(setOrders).catch(() => setOrders([]));
   }, [router]);
+
+  const cancel = async (o: Order) => {
+    if (!confirm(`Huỷ đơn ${o.order_id}?`)) return;
+    setCancelling(o.order_id);
+    try {
+      const r = await api.cancelOrder(o.order_id);
+      setOrders((prev) => prev?.map((x) => (x.order_id === o.order_id ? r.order : x)) ?? prev);
+      toast(r.refund ? `Đã huỷ đơn ${o.order_id}, tiền sẽ được hoàn trong 3–7 ngày làm việc` : `Đã huỷ đơn ${o.order_id}`);
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "Chưa huỷ được đơn", "error");
+    } finally {
+      setCancelling(null);
+    }
+  };
 
   const logout = () => {
     customerSession.clear();
@@ -67,7 +84,10 @@ export default function AccountPage() {
           <div className="space-y-3 p-6">{[0, 1].map((i) => <div key={i} className="skeleton h-16" />)}</div>
         ) : orders.length === 0 ? (
           <div className="py-10 text-[13px] text-muted">
-            Chưa có đơn hàng nào. Đơn mua tại cửa hàng hoặc qua nhân viên sẽ hiện ở đây.
+            Chưa có đơn hàng nào.{" "}
+            <Link href="/shop" className="font-medium text-blue-600 hover:underline">
+              Mua sắm ngay
+            </Link>
           </div>
         ) : (
           <ul className="card divide-y divide-[var(--rule)] overflow-hidden">
@@ -78,6 +98,7 @@ export default function AccountPage() {
                   <Badge tone={ORDER_STATUS[o.status]?.tone ?? "slate"} dot={o.status === "shipping"}>
                     {ORDER_STATUS[o.status]?.label ?? o.status}
                   </Badge>
+                  {o.bank && <Badge tone="amber">Chờ chuyển khoản</Badge>}
                   <span className="min-w-0 flex-1 truncate text-sm text-muted">
                     {o.items.map((it) => `${it.name} ×${it.qty}`).join(", ")}
                   </span>
@@ -86,9 +107,24 @@ export default function AccountPage() {
                 {open === o.order_id && (
                   <div className="space-y-3 border-t border-rule bg-[var(--panel)] px-4 py-3 text-[13px]">
                     <div className="text-muted">
-                      Đặt {fmtTime(o.created_at)} · {o.payment_method}
+                      Đặt {fmtTime(o.created_at)} · {PAYMENT[o.payment_method] ?? o.payment_method}
+                      {o.payment_status === "paid" ? " · đã thanh toán" : ""}
                       {o.carrier ? ` · ${o.carrier}${o.tracking_no ? ` (${o.tracking_no})` : ""}` : ""}
                     </div>
+                    {o.recipient_name && (
+                      <div className="text-muted">
+                        Giao tới {o.recipient_name} · {o.recipient_phone} · {o.shipping_address}
+                        {o.estimated_delivery && o.status !== "cancelled" && o.status !== "delivered"
+                          ? ` · dự kiến ${new Date(o.estimated_delivery).toLocaleDateString("vi-VN")}`
+                          : ""}
+                      </div>
+                    )}
+                    {o.bank && <BankBox bank={o.bank} />}
+                    {o.status === "confirmed" && (
+                      <button onClick={() => cancel(o)} disabled={cancelling === o.order_id} className="btn-ghost h-8 px-3 text-[12.5px] text-rose-600 disabled:opacity-50">
+                        {cancelling === o.order_id ? "Đang huỷ…" : "Huỷ đơn"}
+                      </button>
+                    )}
                     <ol className="relative ml-1 space-y-2 border-l border-[var(--rule-strong)] pl-4">
                       {o.tracking_events.map((ev, j) => (
                         <li key={j}>

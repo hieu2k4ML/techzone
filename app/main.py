@@ -4,7 +4,8 @@ Chạy:  uvicorn app.main:app --reload --port 8000      (tài liệu API: http:/
 
 app/api/public.py       web chat, đánh giá 👍/👎, webhook Telegram, /channels, /health
 app/api/auth_routes.py  nhân viên / admin: /auth/login (portal staff|admin), /auth/register, /auth/admin/register (mã mời)
-app/api/customer_routes.py  khách hàng: /customer/register, /customer/login, /customer/orders, /customer/chat
+app/api/customer_routes.py  khách hàng: /customer/register, /customer/login, /customer/orders (xem, đặt, huỷ), /customer/chat
+app/api/shop_routes.py  cửa hàng công khai: /shop/products, /shop/options, /shop/quote
 app/api/admin.py        /admin/* (cần đăng nhập): thống kê, phiếu, hoàn tiền, hội thoại, tiếp quản, tài khoản nhân viên
 app/api/ops_routes.py   /admin/* AI vận hành: phê duyệt (Action Gateway), ca tự động, counterfactual, cảnh báo chủ động,
                         nguyên nhân gốc, lỗ hổng tri thức, Supervisor vận hành, semantic cache
@@ -21,7 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
 from app import devguard, runtime
-from app.api import admin, auth_routes, customer_routes, insights_routes, ops_routes, public
+from app.api import admin, auth_routes, customer_routes, insights_routes, ops_routes, public, shop_routes
 from app.auth import ensure_bootstrap_admin
 from app.channels import telegram
 from app.config import get_settings
@@ -112,6 +113,7 @@ app.add_middleware(
 app.include_router(public.router)
 app.include_router(auth_routes.router)
 app.include_router(customer_routes.router)
+app.include_router(shop_routes.router)
 app.include_router(admin.router)
 app.include_router(ops_routes.router)
 app.include_router(insights_routes.router)

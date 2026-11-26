@@ -8,7 +8,8 @@ import { api, ApiError, customerSession } from "@/lib/api";
 
 function Form() {
   const router = useRouter();
-  const next = useSearchParams().get("next") || "/account";
+  const raw = useSearchParams().get("next") || "";
+  const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/account"; // chỉ đường dẫn nội bộ
   const { form, bind } = useForm({ login: "", password: "" });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -23,7 +24,7 @@ function Form() {
     setError(null);
     try {
       customerSession.save(await api.customerLogin(form.login.trim(), form.password));
-      router.replace(next.startsWith("/") ? next : "/account");
+      router.replace(next);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Đăng nhập thất bại");
     } finally {

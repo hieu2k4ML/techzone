@@ -229,7 +229,82 @@ export interface Order {
   estimated_delivery: string | null;
   tracking_events: { time: string; event: string }[];
   created_by?: string;
+  // Đơn khách tự đặt trên web
+  channel?: string;
+  payment_status?: "cod" | "awaiting_payment" | "paid";
+  delivery?: "standard" | "express";
+  city?: string;
+  recipient_name?: string;
+  recipient_phone?: string;
+  note?: string | null;
+  bank?: BankInstructions; // chỉ có khi đơn đang chờ chuyển khoản
 }
+
+export interface BankInstructions {
+  bank: string;
+  account_no: string;
+  account_name: string;
+  amount: number;
+  content: string;
+}
+
+// Cửa hàng công khai (/shop/*)
+export interface ShopProduct {
+  sku: string;
+  name: string;
+  category: ProductCategory;
+  brand: string;
+  price: number;
+  specs: Record<string, string>;
+  warranty_months: number | null;
+  description: string;
+  stock: Record<string, number>;
+  in_stock: number;
+  orderable: boolean;
+}
+
+export interface ShopOptions {
+  cities: string[];
+  warehouse_cities: string[];
+  delivery: Record<"standard" | "express", string>;
+  payment: Record<"COD" | "bank_transfer", string>;
+  free_shipping_from: number;
+  shipping_fee: number;
+  express_fee: number;
+  cod_max: number;
+}
+
+export interface Quote {
+  lines: (OrderItem & { line_total: number })[];
+  subtotal: number;
+  shipping_fee: number;
+  total: number;
+  free_shipping_from: number;
+  missing_for_free_shipping: number;
+  city: string;
+  delivery: "standard" | "express";
+  payment_method: "COD" | "bank_transfer";
+  estimated_delivery: string;
+  eta_text: string;
+  express_available: boolean;
+  express_note: string | null;
+  cod_available: boolean;
+}
+
+export type QuoteIn = {
+  items: { sku: string; qty: number }[];
+  city: string;
+  delivery: "standard" | "express";
+  payment_method: "COD" | "bank_transfer";
+};
+
+export type CheckoutIn = QuoteIn & {
+  recipient_name: string;
+  recipient_phone: string;
+  address: string;
+  note?: string | null;
+  checkout_id: string;
+};
 
 export interface Product {
   sku: string;

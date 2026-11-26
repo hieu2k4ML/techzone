@@ -21,7 +21,8 @@ class DataStore:
         s = get_settings()
         load = lambda name: json.loads((s.data_dir / f"{name}.json").read_text(encoding="utf-8"))
         self._catalog: dict[str, dict] | None = None
-        self._catalog_ver = ""
+        self._catalog_ver = ""   # nội dung danh mục (tên, giá...): semantic cache phụ thuộc vào giá trị này
+        self._stock_ver = ""     # tồn kho (đổi mỗi lần khách đặt / huỷ đơn): chỉ làm mới cache danh mục
         self._catalog_at = 0.0
         self._catalog_lock = threading.Lock()
         kb = load("kb")
@@ -44,10 +45,10 @@ class DataStore:
             now = time.monotonic()
             if self._catalog is None or now - self._catalog_at > self.CATALOG_CHECK_SECONDS:
                 repo = self._p().products
-                ver = repo.version()
-                if self._catalog is None or ver != self._catalog_ver:
+                ver, stock_ver = repo.version(), repo.stock_version()
+                if self._catalog is None or ver != self._catalog_ver or stock_ver != self._stock_ver:
                     self._catalog = {p["sku"]: p for p in repo.list(include_inactive=True)}
-                    self._catalog_ver = ver
+                    self._catalog_ver, self._stock_ver = ver, stock_ver
                 self._catalog_at = now
             return self._catalog
 

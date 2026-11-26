@@ -37,6 +37,17 @@ export function OrdersPanel() {
     }
   };
 
+  const confirmPaid = async (o: Order) => {
+    if (!confirm(`Xác nhận đã nhận ${vnd(o.total)} chuyển khoản cho đơn ${o.order_id}?`)) return;
+    try {
+      await api.confirmPayment(o.order_id);
+      toast(`${o.order_id}: đã nhận thanh toán`);
+      load();
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "Cập nhật thất bại", "error");
+    }
+  };
+
   return (
     <div className="p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -71,10 +82,18 @@ export function OrdersPanel() {
                 <td className="px-3 py-2.5">
                   <Badge tone={ORDER_STATUS[o.status]?.tone ?? "slate"} dot={o.status === "shipping"}>{ORDER_STATUS[o.status]?.label ?? o.status}</Badge>
                   {o.carrier && <div className="mt-1 text-xs text-muted">{o.carrier}{o.tracking_no ? ` · ${o.tracking_no}` : ""}</div>}
+                  {o.payment_status === "awaiting_payment" && o.status !== "cancelled" && (
+                    <div className="mt-1"><Badge tone="amber">Chờ chuyển khoản</Badge></div>
+                  )}
+                  {o.payment_status === "paid" && <div className="mt-1"><Badge tone="green">Đã thanh toán</Badge></div>}
+                  {o.channel === "web_shop" && <div className="mt-1 text-xs text-muted">Khách đặt trên web</div>}
                 </td>
                 <td className="px-3 py-2.5">
                   <div className="flex flex-wrap gap-1.5">
-                    {o.status === "confirmed" && (
+                    {o.payment_status === "awaiting_payment" && o.status === "confirmed" && (
+                      <button onClick={() => confirmPaid(o)} className="btn-primary h-7 px-2.5 text-[12px]">Đã nhận tiền</button>
+                    )}
+                    {o.status === "confirmed" && o.payment_status !== "awaiting_payment" && (
                       <button onClick={() => setShipping(o)} className="btn bg-amber-500 px-2.5 py-1 text-xs text-white hover:bg-amber-400">Giao hàng</button>
                     )}
                     {o.status === "shipping" && (

@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { CartButton } from "@/components/shop/ShopUI";
 
 const links = [
+  { href: "/shop", label: "Cửa hàng" },
   { href: "/chat", label: "Web chat" },
   { href: "/account", label: "Tài khoản" },
   { href: "/workspace", label: "Workspace" },
@@ -38,6 +40,7 @@ export function Nav() {
               </Link>
             );
           })}
+          <CartButton />
         </nav>
       </div>
     </header>

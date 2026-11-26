@@ -28,7 +28,9 @@ export default function CustomerRegisterPage() {
           password: form.password,
         }),
       );
-      router.replace("/account");
+      // ?next=/checkout (đăng ký từ giỏ hàng): quay lại đúng trang; chỉ nhận đường dẫn nội bộ
+      const next = new URLSearchParams(window.location.search).get("next") || "";
+      router.replace(next.startsWith("/") && !next.startsWith("//") ? next : "/account");
     } catch (err) {
       setError(err instanceof ApiError ? friendlyError(err.status, err.message, "Kiểm tra lại số điện thoại (10 số), email và mật khẩu (tối thiểu 8 ký tự)") : "Đăng ký thất bại");
     } finally {
