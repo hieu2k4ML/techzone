@@ -316,6 +316,30 @@ export const api = {
   customers: () => admin<Customer[]>("/admin/customers"),
   adminProducts: () => admin<ProductFull[]>("/admin/products"),
   createProduct: (body: ProductInput) => admin<ProductFull>("/admin/products", { method: "POST", body: json(body) }),
+  // Tải ảnh: thân request là chính file ảnh (backend nhận dạng JPG/PNG/WebP theo nội dung)
+  uploadProductImage: async (sku: string, file: File): Promise<ProductFull> => {
+    let res: Response;
+    try {
+      res = await fetch(`${API_URL}/admin/products/${encodeURIComponent(sku)}/images`, {
+        method: "POST",
+        headers: { "Content-Type": file.type || "application/octet-stream", Authorization: `Bearer ${session.token() ?? ""}` },
+        body: file,
+      });
+    } catch {
+      throw new ApiError(0, `Không kết nối được backend tại ${API_URL}`);
+    }
+    if (!res.ok) {
+      let detail = res.statusText;
+      try {
+        const b = await res.json();
+        detail = typeof b.detail === "string" ? b.detail : detail;
+      } catch {}
+      throw new ApiError(res.status, detail);
+    }
+    return res.json();
+  },
+  setProductImages: (sku: string, images: string[]) =>
+    admin<ProductFull>(`/admin/products/${encodeURIComponent(sku)}`, { method: "PATCH", body: json({ images }) }),
   updateProduct: (sku: string, body: Partial<ProductInput> & { active?: boolean }) =>
     admin<ProductFull>(`/admin/products/${encodeURIComponent(sku)}`, { method: "PATCH", body: json(body) }),
   orders: () => admin<Order[]>("/admin/orders"),

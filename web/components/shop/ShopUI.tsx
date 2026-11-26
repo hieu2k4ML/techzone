@@ -20,8 +20,9 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { vnd } from "@/lib/api";
+import { API_URL, vnd } from "@/lib/api";
 import { cart, MAX_QTY, useCart } from "@/lib/cart";
+import { DeviceArt } from "./DeviceArt";
 
 export const CATEGORY: Record<string, { label: string; icon: LucideIcon; tint: string }> = {
   phone: { label: "Điện thoại", icon: Smartphone, tint: "from-blue-50 to-indigo-50 text-blue-600 dark:from-blue-500/10 dark:to-indigo-500/10 dark:text-blue-300" },
@@ -35,14 +36,42 @@ export const CATEGORY: Record<string, { label: string; icon: LucideIcon; tint: s
 };
 export const catOf = (c: string) => CATEGORY[c] ?? CATEGORY.accessory;
 
-// Ô minh hoạ sản phẩm (danh mục chưa có ảnh): biểu tượng loại sản phẩm trên nền màu nhạt
-export function ProductArt({ category, brand, size = "md" }: { category: string; brand?: string; size?: "sm" | "md" | "lg" }) {
+export const mediaUrl = (path: string) => (/^https?:\/\//.test(path) ? path : `${API_URL}${path}`);
+
+// Ảnh sản phẩm: ảnh thật đã tải lên nếu có, không thì ảnh minh hoạ SVG theo dạng thiết bị (DeviceArt)
+export function ProductArt({
+  category,
+  brand,
+  sku,
+  name,
+  image,
+  size = "md",
+}: {
+  category: string;
+  brand?: string;
+  sku?: string;
+  name?: string;
+  image?: string | null;
+  size?: "sm" | "md" | "lg";
+}) {
+  const [broken, setBroken] = useState(false);
   const c = catOf(category);
   const box = size === "sm" ? "size-12 rounded-lg" : size === "lg" ? "aspect-[4/3] w-full rounded-xl" : "aspect-[4/3] w-full rounded-lg";
   const icon = size === "sm" ? "size-5" : size === "lg" ? "size-16" : "size-11";
   return (
-    <div className={`relative grid shrink-0 place-items-center bg-gradient-to-br ${c.tint} ${box}`}>
-      <c.icon className={icon} strokeWidth={1.5} />
+    <div
+      className={`relative grid shrink-0 place-items-center overflow-hidden ${box} ${
+        image && !broken ? "bg-white ring-1 ring-inset ring-slate-100 dark:bg-white/[0.03] dark:ring-white/5" : sku ? "" : `bg-gradient-to-br ${c.tint}`
+      }`}
+    >
+      {image && !broken ? (
+        // eslint-disable-next-line @next/next/no-img-element -- ảnh từ backend /media, kích thước tuỳ ý
+        <img src={mediaUrl(image)} alt={name ?? ""} loading="lazy" onError={() => setBroken(true)} className="size-full object-contain p-[6%]" />
+      ) : sku ? (
+        <DeviceArt sku={sku} category={category} name={name} className="size-full" />
+      ) : (
+        <c.icon className={icon} strokeWidth={1.5} />
+      )}
       {brand && size !== "sm" && (
         <span className="absolute left-2.5 top-2.5 rounded-md bg-white/80 px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-slate-600 dark:bg-black/30 dark:text-slate-300">
           {brand}
@@ -157,7 +186,7 @@ export function CartDrawer() {
             <ul className="scroll-thin min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto px-5 dark:divide-white/5">
               {lines.map((l) => (
                 <li key={l.sku} className="flex gap-3 py-4">
-                  <ProductArt category={l.category} size="sm" />
+                  <ProductArt category={l.category} sku={l.sku} name={l.name} image={l.image} size="sm" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start gap-2">
                       <div className="min-w-0 flex-1 text-[13.5px] font-medium leading-snug text-slate-900 dark:text-slate-100">{l.name}</div>

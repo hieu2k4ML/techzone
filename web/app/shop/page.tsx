@@ -6,7 +6,7 @@ import { Check, Search, ShieldCheck, ShoppingBag, Store, Truck, X } from "lucide
 import { api, ApiError, vnd } from "@/lib/api";
 import { cart, useCart } from "@/lib/cart";
 import type { ShopProduct } from "@/lib/types";
-import { CATEGORY, catOf, openCart, ProductArt, QtyStepper } from "@/components/shop/ShopUI";
+import { CATEGORY, catOf, mediaUrl, openCart, ProductArt, QtyStepper } from "@/components/shop/ShopUI";
 import { useToast } from "@/components/ui";
 
 const SPEC_LABEL: Record<string, string> = {
@@ -21,10 +21,25 @@ const SPEC_LABEL: Record<string, string> = {
   connectivity: "Kết nối",
   capacity: "Dung lượng",
   power: "Công suất",
+  anc: "Chống ồn",
+  magsafe: "MagSafe",
+  waterproof: "Chống nước",
+  material: "Chất liệu",
 };
 const specLabel = (k: string) => SPEC_LABEL[k] ?? k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 const SORTS = { featured: "Nổi bật", price_asc: "Giá thấp đến cao", price_desc: "Giá cao đến thấp" } as const;
 type Sort = keyof typeof SORTS;
+
+// Dòng tóm tắt trên thẻ: 3 thông số đầu; thông số dạng có/không ("yes") hiện bằng tên thông số
+const YES = /^(yes|true|có)$/i;
+const NO = /^(no|false|không)$/i;
+function summary(p: ShopProduct) {
+  return Object.entries(p.specs)
+    .filter(([, v]) => !NO.test(v.trim()))
+    .map(([k, v]) => (YES.test(v.trim()) ? specLabel(k) : v))
+    .slice(0, 3)
+    .join(" · ");
+}
 
 function stockText(p: ShopProduct) {
   if (!p.orderable) return { text: "Mua tại cửa hàng", tone: "text-slate-500" };
@@ -162,11 +177,11 @@ export default function ShopPage() {
                 className="group flex flex-col rounded-xl border border-slate-200/80 bg-white p-3 transition duration-200 hover:-translate-y-px hover:border-slate-300 hover:shadow-md hover:shadow-slate-200/60 dark:border-white/10 dark:bg-[#111316] dark:hover:shadow-none"
               >
                 <button onClick={() => setDetail(p)} className="text-left" aria-label={`Xem chi tiết ${p.name}`}>
-                  <ProductArt category={p.category} brand={p.brand} />
+                  <ProductArt category={p.category} brand={p.brand} sku={p.sku} name={p.name} image={p.images[0]} />
                   <h2 className="mt-3 line-clamp-2 min-h-[2.6em] text-[14px] font-semibold leading-snug text-slate-900 group-hover:text-blue-700 dark:text-slate-100">
                     {p.name}
                   </h2>
-                  <p className="mt-1 line-clamp-1 text-[12px] text-slate-500">{Object.values(p.specs).slice(0, 3).join(" · ") || catOf(p.category).label}</p>
+                  <p className="mt-1 line-clamp-1 text-[12px] text-slate-500">{summary(p) || catOf(p.category).label}</p>
                 </button>
                 <div className="mt-auto pt-3">
                   <div className="flex items-baseline justify-between gap-2">
@@ -215,7 +230,11 @@ function ProductDetail({
   onAdd: (p: ShopProduct, qty: number) => void;
 }) {
   const [qty, setQty] = useState(1);
-  useEffect(() => setQty(1), [p?.sku]);
+  const [pic, setPic] = useState(0);
+  useEffect(() => {
+    setQty(1);
+    setPic(0);
+  }, [p?.sku]);
   useEffect(() => {
     if (!p) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -236,7 +255,22 @@ function ProductDetail({
         </button>
         <div className="grid gap-6 p-6 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
           <div>
-            <ProductArt category={p.category} brand={p.brand} size="lg" />
+            <ProductArt category={p.category} brand={p.brand} sku={p.sku} name={p.name} image={p.images[pic] ?? p.images[0]} size="lg" />
+            {p.images.length > 1 && (
+              <div className="mt-2 flex gap-2 overflow-x-auto">
+                {p.images.map((src, i) => (
+                  <button
+                    key={src}
+                    onClick={() => setPic(i)}
+                    aria-label={`Ảnh ${i + 1}`}
+                    className={`size-14 shrink-0 overflow-hidden rounded-lg bg-white ring-1 transition dark:bg-white/5 ${i === pic ? "ring-2 ring-blue-500" : "ring-slate-200 hover:ring-slate-300 dark:ring-white/10"}`}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={mediaUrl(src)} alt="" className="size-full object-contain p-1" />
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="mt-4 space-y-2 text-[12.5px] text-slate-600 dark:text-slate-300">
               <div className="flex items-center gap-2"><ShieldCheck className="size-4 text-blue-600" /> Bảo hành chính hãng {p.warranty_months ?? 12} tháng</div>
               <div className="flex items-center gap-2"><Truck className="size-4 text-blue-600" /> Giao nhanh 2–4 giờ nội thành nếu kho gần còn hàng</div>
@@ -256,7 +290,7 @@ function ProductDetail({
                 {Object.entries(p.specs).map(([k, v]) => (
                   <div key={k} className="grid grid-cols-[120px_minmax(0,1fr)] gap-3 px-3 py-2">
                     <dt className="text-slate-500">{specLabel(k)}</dt>
-                    <dd className="text-slate-800 dark:text-slate-100">{v}</dd>
+                    <dd className="text-slate-800 dark:text-slate-100">{YES.test(v.trim()) ? "Có" : NO.test(v.trim()) ? "Không" : v}</dd>
                   </div>
                 ))}
               </dl>

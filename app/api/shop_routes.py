@@ -15,7 +15,8 @@ def _public(p: dict) -> dict:
     stock = {c: max(0, int(v)) for c, v in (p.get("stock") or {}).items()}
     return {"sku": p["sku"], "name": p["name"], "category": p["category"], "brand": p.get("brand") or "", "price": p["price"],
             "specs": p.get("specs") or {}, "warranty_months": p.get("warranty_months"), "description": p.get("description") or "",
-            "stock": stock, "in_stock": sum(stock.values()), "orderable": p["category"] in checkout.SHOPPABLE}
+            "stock": stock, "in_stock": sum(stock.values()), "orderable": p["category"] in checkout.SHOPPABLE,
+            "images": list(p.get("images") or [])}
 
 
 @router.get("/products")

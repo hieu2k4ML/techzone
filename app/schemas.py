@@ -409,11 +409,13 @@ class ProductUpdate(BaseModel):
     stock: Stock | None = Field(default=None, max_length=20)
     description: str | None = Field(default=None, max_length=2000)
     active: bool | None = None
+    images: list[str] | None = Field(default=None, max_length=8, description="Đổi thứ tự / bỏ bớt ảnh đã tải lên")
 
 
 class ProductOut(ProductBase):
     sku: str
     active: bool = True
+    images: list[str] = []
     updated_at: str | None = None
     updated_by: str | None = None
 

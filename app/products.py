@@ -13,7 +13,7 @@ from typing import Any, Protocol
 
 from app.records import run_ddl
 
-FIELDS = ("name", "category", "brand", "price", "specs", "warranty_months", "stock", "description", "active")
+FIELDS = ("name", "category", "brand", "price", "specs", "warranty_months", "stock", "description", "active", "images")
 
 
 def _now() -> datetime:
@@ -60,7 +60,7 @@ class MemoryProductRepo:
         self._ver = 0
         self._stock_ver = 0
         for p in seed if seed is not None else seed_products():
-            self._rows[p["sku"]] = {**p, "active": p.get("active", True), "updated_at": _now(), "updated_by": None}
+            self._rows[p["sku"]] = {"images": [], **p, "active": p.get("active", True), "updated_at": _now(), "updated_by": None}
 
     def get(self, sku):
         r = self._rows.get(sku)
@@ -74,7 +74,7 @@ class MemoryProductRepo:
         with self._lock:
             if product["sku"] in self._rows:
                 raise ValueError(f"Đã có sản phẩm mã {product['sku']}")
-            self._rows[product["sku"]] = {**product, "active": product.get("active", True), "updated_at": _now(), "updated_by": by}
+            self._rows[product["sku"]] = {"images": [], **product, "active": product.get("active", True), "updated_at": _now(), "updated_by": by}
             self._ver += 1
         return self.get(product["sku"])
 
@@ -121,9 +121,10 @@ class PostgresProductRepo:
         updated_by       TEXT
     );
     CREATE INDEX IF NOT EXISTS products_category_idx ON products (category, price);
-    ALTER TABLE products ADD COLUMN IF NOT EXISTS stock_rev BIGINT NOT NULL DEFAULT 0
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS stock_rev BIGINT NOT NULL DEFAULT 0;
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS images JSONB NOT NULL DEFAULT '[]'
     """
-    COLS = "sku, name, category, brand, price, specs, warranty_months, stock, description, active, updated_at, updated_by"
+    COLS = "sku, name, category, brand, price, specs, warranty_months, stock, description, active, images, updated_at, updated_by"
 
     def __init__(self, pool, seed: list[dict] | None = None) -> None:
         self.pool = pool
@@ -147,9 +148,9 @@ class PostgresProductRepo:
 
     @staticmethod
     def _val(k: str, v: Any) -> Any:
-        if k in ("specs", "stock"):
+        if k in ("specs", "stock", "images"):
             from psycopg.types.json import Jsonb
-            return Jsonb(v or {})
+            return Jsonb(v if v is not None else ([] if k == "images" else {}))
         return v
 
     def get(self, sku):

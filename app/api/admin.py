@@ -1,10 +1,10 @@
 """Dashboard nhân viên. Mọi endpoint yêu cầu đăng nhập; quản lý tài khoản chỉ dành cho admin."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from app import actions, runtime
+from app import actions, media, runtime
 from app.actions import ActionError, Actor, Conflict, NotFound, PermissionDenied
 from app.analytics import summarize
 from app.auth import current_staff, hash_password, require_admin
@@ -330,8 +330,42 @@ def update_product(sku: str, body: ProductUpdate, staff: dict = Depends(current_
     if staff["role"] != "admin" and set(changes) - {"stock"}:
         raise HTTPException(403, "Nhân viên chỉ được cập nhật tồn kho; giá và thông tin sản phẩm do quản trị viên sửa")
     _stock_ok(changes.get("stock"))
-    p = get_persistence().products.update(sku.strip().upper(), changes, by=staff["username"])
+    sku = sku.strip().upper()
+    if "images" in changes:  # chỉ đổi thứ tự / bỏ bớt ảnh đã tải lên (ảnh đầu tiên là ảnh đại diện)
+        cur = (get_persistence().products.get(sku) or {}).get("images") or []
+        if len(set(changes["images"])) != len(changes["images"]) or not set(changes["images"]) <= set(cur):
+            raise HTTPException(422, "Danh sách ảnh chỉ được gồm các ảnh đã tải lên của sản phẩm")
+        for url in set(cur) - set(changes["images"]):
+            media.delete(sku, url)
+    p = get_persistence().products.update(sku, changes, by=staff["username"])
     if not p:
         raise HTTPException(404, "Không có sản phẩm này")
+    get_store().invalidate_products()
+    return p
+
+
+@router.post("/products/{sku}/images", response_model=ProductOut, status_code=201)
+async def upload_product_image(sku: str, request: Request, admin: dict = Depends(require_admin)):
+    """Tải một ảnh lên (thân request là nội dung file ảnh, Content-Type image/jpeg|png|webp). Ảnh thêm vào cuối danh sách."""
+    sku = sku.strip().upper()
+    repo = get_persistence().products
+    p = await run_in_threadpool(repo.get, sku)
+    if not p:
+        raise HTTPException(404, "Không có sản phẩm này")
+    if len(p.get("images") or []) >= media.MAX_IMAGES:
+        raise HTTPException(409, f"Mỗi sản phẩm tối đa {media.MAX_IMAGES} ảnh")
+    limit = get_settings().max_image_mb * 1024 * 1024
+    if int(request.headers.get("content-length") or 0) > limit:
+        raise HTTPException(413, f"Ảnh tối đa {get_settings().max_image_mb}MB")
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > limit:
+            raise HTTPException(413, f"Ảnh tối đa {get_settings().max_image_mb}MB")
+    try:
+        url = await run_in_threadpool(media.save, sku, bytes(data))
+    except media.ImageError as e:
+        raise HTTPException(415 if "JPG" in str(e) else 422, str(e)) from None
+    p = await run_in_threadpool(repo.update, sku, {"images": [*(p.get("images") or []), url]}, admin["username"])
     get_store().invalidate_products()
     return p

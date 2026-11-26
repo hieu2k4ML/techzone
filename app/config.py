@@ -77,6 +77,8 @@ class Settings(BaseSettings):
     # --- Nghiệp vụ ---
     data_dir: Path = ROOT / "data"
     runtime_dir: Path = ROOT / "data" / "runtime"
+    media_dir: Path = ROOT / "data" / "media"   # ảnh sản phẩm tải lên (phục vụ tại /media/...)
+    max_image_mb: int = 3
     store_name: str = "TechZone"
     # Khách CHƯA đăng nhập ở web chat: "guide" = trợ lý hướng dẫn sử dụng website, "support" = chatbot CSKH nhiều agent
     web_guest_bot: str = "guide"

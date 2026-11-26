@@ -252,7 +252,7 @@ export default function CheckoutPage() {
           <ul className="scroll-thin max-h-72 divide-y divide-slate-100 overflow-y-auto px-5 dark:divide-white/5">
             {(quote?.lines ?? lines.map((l) => ({ ...l, unit_price: l.price, line_total: l.price * l.qty }))).map((l) => (
               <li key={l.sku} className="flex items-center gap-3 py-3">
-                <ProductArt category={l.category ?? "accessory"} size="sm" />
+                <ProductArt category={l.category ?? "accessory"} sku={l.sku} name={l.name} image={lines.find((x) => x.sku === l.sku)?.image} size="sm" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[13px] font-medium text-slate-800 dark:text-slate-100">{l.name}</div>
                   <div className="text-[12px] text-slate-500 tabular-nums">

@@ -13,6 +13,7 @@ os.environ["DATABASE_URL"] = ""  # test mặc định lưu trong bộ nhớ; tes
 os.environ["REDIS_URL"] = ""
 # Phiếu/hoàn tiền của test ghi vào thư mục tạm, không lẫn vào data/runtime thật
 os.environ["RUNTIME_DIR"] = tempfile.mkdtemp(prefix="support_test_runtime_")
+os.environ["MEDIA_DIR"] = tempfile.mkdtemp(prefix="support_test_media_")  # ảnh tải lên trong test
 os.environ["TELEGRAM_BOT_TOKEN"] = ""  # test không khởi động bot thật
 os.environ["WEB_GUEST_BOT"] = "support"  # test luồng nhiều agent qua /chat; trợ lý hướng dẫn có test riêng (test_guide.py)
 os.environ["OPS_AUTOPILOT"] = "false"    # test gọi Supervisor vận hành trực tiếp, không chạy nền

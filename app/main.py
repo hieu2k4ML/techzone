@@ -21,7 +21,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
-from app import devguard, runtime
+from app import devguard, media, runtime
 from app.api import admin, auth_routes, customer_routes, insights_routes, ops_routes, public, shop_routes
 from app.auth import ensure_bootstrap_admin
 from app.channels import telegram
@@ -114,6 +114,7 @@ app.include_router(public.router)
 app.include_router(auth_routes.router)
 app.include_router(customer_routes.router)
 app.include_router(shop_routes.router)
+app.mount("/media", media.static_app(), name="media")  # ảnh sản phẩm tải lên (app/media.py)
 app.include_router(admin.router)
 app.include_router(ops_routes.router)
 app.include_router(insights_routes.router)

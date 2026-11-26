@@ -261,6 +261,7 @@ export interface ShopProduct {
   stock: Record<string, number>;
   in_stock: number;
   orderable: boolean;
+  images: string[]; // đường dẫn /media/... (ảnh đầu tiên là ảnh đại diện)
 }
 
 export interface ShopOptions {
@@ -324,11 +325,12 @@ export interface ProductFull extends Product {
   stock: Record<string, number>;
   description: string;
   active: boolean;
+  images: string[];
   updated_at: string | null;
   updated_by: string | null;
 }
 
-export type ProductInput = Omit<ProductFull, "active" | "updated_at" | "updated_by">;
+export type ProductInput = Omit<ProductFull, "active" | "updated_at" | "updated_by" | "images">;
 
 // AI gợi ý trả lời cho nhân viên (POST /admin/conversations/{id}/suggest)
 export type SourceRef = { id: string; source: string; url?: string | null };

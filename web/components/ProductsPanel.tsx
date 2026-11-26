@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/Badge";
+import { mediaUrl, ProductArt } from "@/components/shop/ShopUI";
 import { CloseIcon, PlusIcon } from "@/components/icons";
 import { Modal, useToast } from "@/components/ui";
 import { api, ApiError, fmtTime, vnd } from "@/lib/api";
@@ -26,6 +27,7 @@ export function ProductsPanel({ me }: { me: Staff }) {
   const [showInactive, setShowInactive] = useState(false);
   const [editing, setEditing] = useState<ProductFull | "new" | null>(null);
   const [stocking, setStocking] = useState<ProductFull | null>(null);
+  const [picturing, setPicturing] = useState<ProductFull | null>(null);
 
   const load = useCallback(() => {
     api.adminProducts().then(setList).catch((e: ApiError) => toast(e.message, "error"));
@@ -98,8 +100,17 @@ export function ProductsPanel({ me }: { me: Staff }) {
                     style={{ animationDelay: `${Math.min(i, 12) * 35}ms` }}>
                   <td className="whitespace-nowrap px-3 py-2.5 num text-xs font-semibold">{p.sku}</td>
                   <td className="px-3 py-2.5">
-                    <div className="font-medium">{p.name}</div>
-                    <div className="text-xs text-muted">{p.brand}{!p.active && " · ngừng bán"}</div>
+                    <div className="flex items-center gap-3">
+                      <ProductArt category={p.category} sku={p.sku} name={p.name} image={p.images[0]} size="sm" />
+                      <div className="min-w-0">
+                        <div className="font-medium">{p.name}</div>
+                        <div className="text-xs text-muted">
+                          {p.brand}
+                          {!p.active && " · ngừng bán"}
+                          {p.images.length > 0 ? ` · ${p.images.length} ảnh` : " · ảnh minh hoạ"}
+                        </div>
+                      </div>
+                    </div>
                   </td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-muted">{CATEGORY[p.category] ?? p.category}</td>
                   <td className="whitespace-nowrap px-3 py-2.5 font-medium tabular-nums">{vnd(p.price)}</td>
@@ -118,6 +129,7 @@ export function ProductsPanel({ me }: { me: Staff }) {
                     <div className="flex flex-wrap justify-end gap-1.5">
                       <button onClick={() => setStocking(p)} className="btn-ghost h-7 px-2.5 text-[12px]">Tồn kho</button>
                       {isAdmin && <button onClick={() => setEditing(p)} className="btn-ghost h-7 px-2.5 text-[12px]">Sửa</button>}
+                      {isAdmin && <button onClick={() => setPicturing(p)} className="btn-ghost h-7 px-2.5 text-[12px]">Ảnh</button>}
                       {isAdmin && (
                         <button onClick={() => toggleActive(p)} className="btn-ghost h-7 px-2.5 text-[12px]">
                           {p.active ? "Ngừng bán" : "Mở bán"}
@@ -134,7 +146,108 @@ export function ProductsPanel({ me }: { me: Staff }) {
 
       <StockModal product={stocking} onClose={() => setStocking(null)} onSaved={() => { setStocking(null); load(); }} />
       <ProductModal product={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />
+      <ImagesModal
+        product={picturing}
+        onClose={() => setPicturing(null)}
+        onChanged={(p) => {
+          setPicturing(p);
+          setList((prev) => prev?.map((x) => (x.sku === p.sku ? p : x)) ?? prev);
+        }}
+      />
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- ảnh sản phẩm (quản trị viên)
+function ImagesModal({ product, onClose, onChanged }: { product: ProductFull | null; onClose: () => void; onChanged: (p: ProductFull) => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [drag, setDrag] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  if (!product) return null;
+
+  const upload = async (files: FileList | File[]) => {
+    const list = Array.from(files).filter((f) => /^image\/(jpeg|png|webp)$/.test(f.type));
+    if (!list.length) return toast("Chỉ nhận ảnh JPG, PNG hoặc WebP", "error");
+    setBusy(true);
+    let p = product;
+    try {
+      for (const f of list) {
+        if (f.size > 3 * 1024 * 1024) {
+          toast(`${f.name}: ảnh tối đa 3MB`, "error");
+          continue;
+        }
+        p = await api.uploadProductImage(product.sku, f);
+        onChanged(p);
+      }
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "Tải ảnh thất bại", "error");
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = "";
+    }
+  };
+
+  const save = async (images: string[], msg: string) => {
+    try {
+      onChanged(await api.setProductImages(product.sku, images));
+      toast(msg);
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "Cập nhật thất bại", "error");
+    }
+  };
+
+  const imgs = product.images;
+  return (
+    <Modal open onClose={onClose} title={`Ảnh · ${product.name}`}>
+      <div className="space-y-3">
+        {imgs.length === 0 ? (
+          <div className="flex items-center gap-3 rounded-lg bg-[var(--panel)] p-3 text-[12.5px] text-muted">
+            <ProductArt category={product.category} sku={product.sku} name={product.name} size="sm" />
+            Chưa có ảnh thật: cửa hàng đang dùng ảnh minh hoạ tự vẽ theo loại sản phẩm.
+          </div>
+        ) : (
+          <div className="grid grid-cols-3 gap-2">
+            {imgs.map((src, i) => (
+              <div key={src} className="group relative overflow-hidden rounded-lg border border-rule bg-white dark:bg-white/5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={mediaUrl(src)} alt="" className="aspect-square w-full object-contain p-1.5" />
+                {i === 0 && <span className="absolute left-1.5 top-1.5 rounded bg-blue-600 px-1.5 py-px text-[10.5px] font-medium text-white">Đại diện</span>}
+                <div className="absolute inset-x-0 bottom-0 flex justify-center gap-1 bg-gradient-to-t from-black/50 to-transparent p-1.5 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
+                  {i > 0 && (
+                    <button onClick={() => save([src, ...imgs.filter((x) => x !== src)], "Đã đổi ảnh đại diện")} className="rounded bg-white/90 px-1.5 py-0.5 text-[11px] font-medium text-slate-800">
+                      Đại diện
+                    </button>
+                  )}
+                  <button
+                    onClick={() => confirm("Xoá ảnh này?") && save(imgs.filter((x) => x !== src), "Đã xoá ảnh")}
+                    className="rounded bg-white/90 px-1.5 py-0.5 text-[11px] font-medium text-rose-600"
+                  >
+                    Xoá
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {imgs.length < 8 && (
+          <button
+            type="button"
+            onClick={() => input.current?.click()}
+            onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+            onDragLeave={() => setDrag(false)}
+            onDrop={(e) => { e.preventDefault(); setDrag(false); upload(e.dataTransfer.files); }}
+            disabled={busy}
+            className={`flex w-full flex-col items-center gap-1 rounded-lg border border-dashed px-4 py-5 text-[13px] transition ${drag ? "border-blue-500 bg-blue-50/60" : "border-rule-strong hover:border-blue-400"} disabled:opacity-60`}
+          >
+            <span className="font-medium">{busy ? "Đang tải lên…" : "Chọn hoặc kéo thả ảnh vào đây"}</span>
+            <span className="text-[12px] text-muted">JPG, PNG, WebP · tối đa 3MB · còn {8 - imgs.length} ảnh · nên dùng nền trắng, ảnh vuông</span>
+          </button>
+        )}
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => e.target.files && upload(e.target.files)} />
+        <p className="text-[11.5px] text-muted">Chỉ dùng ảnh cửa hàng có quyền sử dụng (ảnh tự chụp hoặc ảnh nhà phân phối cấp).</p>
+      </div>
+    </Modal>
   );
 }
 
