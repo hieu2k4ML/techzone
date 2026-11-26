@@ -1,0 +1,106 @@
+"""API công khai: web chat, đánh giá, webhook Telegram, thông tin kênh, health."""
+from __future__ import annotations
+
+import logging
+
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Path, Request
+
+from app import runtime
+from app.channels import telegram
+from app.channels.telegram import RateLimited
+from app.config import get_settings
+from app.dedup import get_deduper
+from app.persistence import get_persistence
+from app.ratelimit import get_limiter
+from app.schemas import WEB_USER_ID, Channels, ChatIn, ChatOut, Conversation, FeedbackIn, FeedbackOut, HandoffOut, Health
+
+log = logging.getLogger("app")
+router = APIRouter()
+
+
+def client_ip(request: Request) -> str:
+    # Sau reverse proxy (nginx...) cần cấu hình uvicorn --proxy-headers để request.client là IP thật của khách
+    return request.client.host if request.client else "unknown"
+
+
+def _too_many(retry_after: int) -> HTTPException:
+    return HTTPException(429, f"Anh/chị nhắn hơi nhanh, vui lòng thử lại sau {retry_after} giây",
+                         headers={"Retry-After": str(retry_after)})
+
+
+@router.post("/chat", response_model=ChatOut, tags=["web chat"])
+async def chat_endpoint(body: ChatIn, request: Request):
+    s = get_settings()
+    ip = await get_limiter().hit(f"ip:{client_ip(request)}", s.rate_limit_ip_per_minute, 60)
+    if not ip.allowed:
+        raise _too_many(ip.retry_after)
+    try:
+        return await runtime.handle_chat(body.user_id, body.text, "web")
+    except RateLimited as e:
+        raise _too_many(e.retry_after) from None
+    except Exception as e:
+        log.exception("chat failed")
+        raise HTTPException(status_code=500, detail=f"Lỗi xử lý: {type(e).__name__}") from e
+
+
+@router.get("/chat/{user_id}/messages", response_model=Conversation, tags=["web chat"])
+def chat_messages(user_id: str = Path(pattern=WEB_USER_ID)):
+    """Lịch sử của một hội thoại web (khung chat gọi định kỳ để nhận tin nhân viên trả lời)."""
+    return runtime.conversation(user_id, public_meta=True)
+
+
+@router.post("/chat/{user_id}/feedback", response_model=FeedbackOut, tags=["web chat"])
+async def chat_feedback(body: FeedbackIn, user_id: str = Path(pattern=WEB_USER_ID)):
+    if not await runtime.record_feedback(user_id, body.turn_id, body.rating, body.comment):
+        raise HTTPException(404, "Không tìm thấy câu trả lời này trong hội thoại")
+    return FeedbackOut(turn_id=body.turn_id, rating=body.rating)
+
+
+@router.post("/chat/{user_id}/handoff", response_model=HandoffOut, tags=["web chat"])
+async def chat_handoff(user_id: str = Path(pattern=WEB_USER_ID)):
+    """Khách (chưa đăng nhập) bấm nút "Chuyển nhân viên"."""
+    try:
+        r = await runtime.request_handoff(user_id, "web")
+    except LookupError:
+        raise HTTPException(404, "Chưa có hội thoại") from None
+    return HandoffOut(ticket_id=r["ticket_id"], already=r["already"], conversation=runtime.conversation(user_id, public_meta=True))
+
+
+@router.get("/channels", response_model=Channels, tags=["web chat"])
+def channels():
+    bot = runtime.state.bot
+    ready = bool(bot and bot.ready)
+    return Channels(telegram=ready, telegram_username=bot.username if ready else None,
+                    telegram_mode=get_settings().resolved_telegram_mode() if ready else "off")
+
+
+@router.post("/webhook/telegram", tags=["telegram"])
+async def telegram_webhook(request: Request, background: BackgroundTasks):
+    if not telegram.verify_secret(request.headers.get("X-Telegram-Bot-Api-Secret-Token")):
+        raise HTTPException(status_code=401, detail="invalid secret")
+    bot = runtime.state.bot
+    if not bot:
+        raise HTTPException(status_code=503, detail="Telegram bot chưa bật")
+    # Trả 200 ngay, xử lý agent ở nền (LLM có thể mất vài giây; Telegram sẽ gửi lại nếu chờ quá lâu)
+    background.add_task(bot.handle_update, await request.json())
+    return {"ok": True}
+
+
+@router.get("/health", response_model=Health, tags=["hệ thống"])
+def health():
+    from app import gemini_llm
+    from app.rag import get_retriever
+    bot = runtime.state.bot
+    return Health(ok=True, rag_mode=get_retriever().mode, storage=get_persistence().backend,
+                  extra={"webhook_dedup": get_deduper().backend, "rate_limit": get_limiter().backend,
+                         "telegram": {"mode": get_settings().resolved_telegram_mode(), "ready": bool(bot and bot.ready),
+                                      "username": bot.username if bot else None, "last_error": bot.last_error if bot else None},
+                         "gemini_quota_cooldown": gemini_llm.cooling_down()})
+
+
+@router.get("/products", tags=["web chat"])
+def products():
+    """Danh mục sản phẩm (công khai): dùng cho form tạo đơn trong dashboard."""
+    from app.data_store import get_store
+    return [{"sku": p["sku"], "name": p["name"], "price": p["price"], "category": p["category"]}
+            for p in get_store().active_products()]

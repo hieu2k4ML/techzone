@@ -1,0 +1,142 @@
+[
+  {
+    "customer_id": "C001",
+    "name": "Trần Văn Trang",
+    "phone": "0939910620",
+    "email": "khach001@example.com",
+    "city": "Đà Nẵng"
+  },
+  {
+    "customer_id": "C002",
+    "name": "Trần Thu Bình",
+    "phone": "0958391476",
+    "email": "khach002@example.com",
+    "city": "Hải Phòng"
+  },
+  {
+    "customer_id": "C003",
+    "name": "Vũ Minh Khánh",
+    "phone": "0955319684",
+    "email": "khach003@example.com",
+    "city": "Đà Nẵng"
+  },
+  {
+    "customer_id": "C004",
+    "name": "Trần Minh Phúc",
+    "phone": "0941271339",
+    "email": "khach004@example.com",
+    "city": "Hải Phòng"
+  },
+  {
+    "customer_id": "C005",
+    "name": "Đặng Quốc Trang",
+    "phone": "0998684004",
+    "email": "khach005@example.com",
+    "city": "TP. Hồ Chí Minh"
+  },
+  {
+    "customer_id": "C006",
+    "name": "Vũ Văn Dũng",
+    "phone": "0914944151",
+    "email": "khach006@example.com",
+    "city": "Đà Nẵng"
+  },
+  {
+    "customer_id": "C007",
+    "name": "Đặng Quốc Bình",
+    "phone": "0937694731",
+    "email": "khach007@example.com",
+    "city": "Đà Nẵng"
+  },
+  {
+    "customer_id": "C008",
+    "name": "Phạm Thanh Linh",
+    "phone": "0992581141",
+    "email": "khach008@example.com",
+    "city": "TP. Hồ Chí Minh"
+  },
+  {
+    "customer_id": "C009",
+    "name": "Hoàng Minh Dũng",
+    "phone": "0981665158",
+    "email": "khach009@example.com",
+    "city": "Đà Nẵng"
+  },
+  {
+    "customer_id": "C010",
+    "name": "Đặng Hữu Khánh",
+    "phone": "0938245051",
+    "email": "khach010@example.com",
+    "city": "Cần Thơ"
+  },
+  {
+    "customer_id": "C011",
+    "name": "Bùi Thị An",
+    "phone": "0924260265",
+    "email": "khach011@example.com",
+    "city": "TP. Hồ Chí Minh"
+  },
+  {
+    "customer_id": "C012",
+    "name": "Đặng Thị Linh",
+    "phone": "0958724834",
+    "email": "khach012@example.com",
+    "city": "Hải Phòng"
+  },
+  {
+    "customer_id": "C013",
+    "name": "Hoàng Văn Trang",
+    "phone": "0924814825",
+    "email": "khach013@example.com",
+    "city": "Cần Thơ"
+  },
+  {
+    "customer_id": "C014",
+    "name": "Hoàng Ngọc Bình",
+    "phone": "0947555884",
+    "email": "khach014@example.com",
+    "city": "TP. Hồ Chí Minh"
+  },
+  {
+    "customer_id": "C015",
+    "name": "Bùi Văn Vy",
+    "phone": "0943624902",
+    "email": "khach015@example.com",
+    "city": "TP. Hồ Chí Minh"
+  },
+  {
+    "customer_id": "C016",
+    "name": "Trần Quốc Trang",
+    "phone": "0974738551",
+    "email": "khach016@example.com",
+    "city": "TP. Hồ Chí Minh"
+  },
+  {
+    "customer_id": "C017",
+    "name": "Lê Ngọc Châu",
+    "phone": "0979916449",
+    "email": "khach017@example.com",
+    "city": "Cần Thơ"
+  },
+  {
+    "customer_id": "C018",
+    "name": "Nguyễn Ngọc Nam",
+    "phone": "0912217301",
+    "email": "khach018@example.com",
+    "city": "Đà Nẵng"
+  },
+  {
+    "customer_id": "C019",
+    "name": "Hoàng Thu An",
+    "phone": "0940694916",
+    "email": "khach019@example.com",
+    "city": "Hà Nội"
+  },
+  {
+    "customer_id": "C020",
+    "name": "Trần Thanh Bình",
+    "phone": "0978903035",
+    "email": "khach020@example.com",
+    "city": "TP. Hồ Chí Minh"
+  }
+]

@@ -1,0 +1,235 @@
+"""Định nghĩa LangGraph.
+
+    START -> cache_lookup ─(trúng semantic cache)──────────────────────────────────────────────┐
+                 └-> router -> clarify ────────────────────────────────────────────────────────┤
+                            -> guardrail (ngoài phạm vi / cố điều khiển bot: câu trả lời cố định) ┤
+                            -> handoff ──────────────────────────────────────────────────────┤
+                            -> supervisor_plan ─(trúng cache)───────────────────────────────────┤
+                                  └-> [case | order | product | tech | refund | rag]* -> supervisor_review -> finalize -> END
+                                                                                        └-> handoff -> finalize
+    case = workflow Autonomous Case Resolution (Counterfactual + Action Gateway), do Supervisor chọn.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import time
+from functools import lru_cache
+
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import END, START, StateGraph
+
+from app import agents
+from app import gemini_llm
+from app.analytics import new_turn_id
+from app.data_store import get_store
+from app.guardrails import mask_pii
+from app.persistence import get_persistence
+from app.semantic_cache import cacheable_question, get_cache
+from app.state import SupportState, now_iso
+
+log = logging.getLogger(__name__)
+
+AGENT_NODES = {name: f"{name}_agent" for name in ["case", *agents.AGENT_ORDER]}
+
+
+def build_graph(checkpointer=None):
+    g = StateGraph(SupportState)
+    g.add_node("cache_lookup", agents.cache_lookup_node)
+    g.add_node("router", agents.router_node)
+    g.add_node("clarify", agents.clarify_node)
+    g.add_node("guardrail", agents.guardrail_node)
+    g.add_node("supervisor_plan", agents.supervisor_plan_node)
+    g.add_node("case_agent", agents.case_node)
+    for name in agents.AGENT_ORDER:
+        g.add_node(AGENT_NODES[name], agents.make_specialist(name))
+    g.add_node("supervisor_review", agents.supervisor_review_node)
+    g.add_node("handoff", agents.handoff_node)
+    g.add_node("finalize", agents.finalize_node)
+
+    g.add_edge(START, "cache_lookup")
+    g.add_conditional_edges("cache_lookup", agents.route_after_cache, ["router", "finalize"])
+    g.add_conditional_edges("router", agents.route_after_router, ["clarify", "guardrail", "handoff", "supervisor_plan"])
+    g.add_edge("clarify", "finalize")
+    g.add_edge("guardrail", "finalize")
+
+    def _next(state):
+        step = agents.next_step(state)
+        return AGENT_NODES.get(step, step)
+
+    targets = list(AGENT_NODES.values()) + ["supervisor_review", "finalize"]
+    g.add_conditional_edges("supervisor_plan", _next, targets)
+    for node_name in AGENT_NODES.values():
+        g.add_conditional_edges(node_name, _next, targets)
+
+    g.add_conditional_edges("supervisor_review", agents.route_after_review, ["handoff", "finalize"])
+    g.add_edge("handoff", "finalize")
+    g.add_edge("finalize", END)
+    return g.compile(checkpointer=checkpointer or InMemorySaver())
+
+
+@lru_cache
+def get_graph():
+    """Graph dùng checkpointer theo cấu hình: PostgresSaver khi có DATABASE_URL, ngược lại lưu trong bộ nhớ."""
+    return build_graph(get_persistence().checkpointer)
+
+
+def record_conversation(user_id: str, channel: str, graph=None, escalated: bool = False) -> None:
+    """Cập nhật bảng tóm tắt `conversations` từ state hiện tại của thread."""
+    values = (graph or get_graph()).get_state({"configurable": {"thread_id": user_id}}).values
+    msgs = values.get("messages", [])
+    if not msgs:
+        return
+    get_persistence().conversations.touch(
+        user_id, channel=channel, customer_id=values.get("customer_id"), last_message=msgs[-1]["content"][:500],
+        last_role=msgs[-1]["role"], message_count=len(msgs), escalated=escalated)
+
+
+def link_customer(user_id: str, customer_id: str, channel: str, graph=None) -> None:
+    """Gắn khách hàng đã xác thực (ví dụ chia sẻ SĐT trên Telegram) vào hội thoại; các lượt sau xem được đơn của mình."""
+    graph = graph or get_graph()
+    graph.update_state({"configurable": {"thread_id": user_id}},
+                       {"customer_id": customer_id, "channel_user_id": user_id}, as_node="finalize")
+    try:
+        record_conversation(user_id, channel, graph)
+    except Exception:
+        log.exception("Không cập nhật được bảng conversations")
+
+
+def append_message(user_id: str, message: dict, channel: str, graph=None) -> None:
+    """Thêm tin vào hội thoại mà không chạy agent (tin nhân viên, hoặc tin khách khi nhân viên đang tiếp quản)."""
+    graph = graph or get_graph()
+    graph.update_state({"configurable": {"thread_id": user_id}},
+                       {"messages": [{"ts": now_iso(), **message}], "channel_user_id": user_id}, as_node="finalize")
+    try:
+        record_conversation(user_id, channel, graph)
+    except Exception:
+        log.exception("Không cập nhật được bảng conversations")
+
+
+def _mask(v: str) -> str:
+    return "•••" + v[-3:] if len(v) > 3 else "•••"
+
+
+def summarize_steps(results: dict) -> list[dict]:
+    """Các bước tool mà từng agent đã gọi trong lượt (để nhân viên xem "suy luận"): tên tool, tham số rút gọn,
+    thành công hay lỗi, và tài liệu tham chiếu nếu tool là tìm kiếm tri thức. SĐT được che."""
+    steps = []
+    for agent, r in results.items():
+        for t in r.get("trace") or []:
+            tool = t.get("tool") or ""
+            if not tool or tool.startswith("_"):
+                continue
+            inp = {}
+            for k, v in (t.get("input") or {}).items():
+                if v in (None, "", []):
+                    continue
+                inp[k] = _mask(str(v)) if k == "phone" else (v if isinstance(v, (bool, int, float)) else str(v)[:80])
+            refs, out = [], t.get("output")
+            if isinstance(out, str) and out[:1] == "{":  # Tool.run trả JSON dạng chuỗi
+                try:
+                    out = json.loads(out)
+                except ValueError:
+                    out = None
+            if isinstance(out, dict):
+                for key in ("results", "articles"):
+                    for h in out.get(key) or []:
+                        if isinstance(h, dict) and h.get("source") and len(refs) < 5:
+                            refs.append({"id": h.get("id"), "source": h["source"], "url": h.get("url")})
+            steps.append({"agent": agent, "tool": tool, "input": inp, "ok": not t.get("is_error"), "refs": refs})
+    return steps[:30]
+
+
+def chat(user_id: str, text: str, graph=None, channel: str = "web", customer_id: str | None = None) -> dict:
+    """Xử lý một tin nhắn. thread_id = user_id (web_xxx, tg_<chat_id>) nên mỗi khách có hội thoại riêng.
+
+    Nhân viên đang tiếp quản (mode='staff'): chỉ lưu tin của khách, bot không trả lời (paused=True).
+    """
+    graph = graph or get_graph()
+    p = get_persistence()
+    conv = p.conversations.get(user_id) or {}
+    if conv.get("mode") == "staff":
+        append_message(user_id, {"role": "user", "content": text}, channel, graph)
+        return {"reply": "", "paused": True, "guardrail": None, "suggest_handoff": False, "assigned_to": conv.get("assigned_to"), "intents": None, "agents": [],
+                "escalated": False, "ticket_id": None, "customer_id": conv.get("customer_id"), "turn_id": None}
+
+    config = {"configurable": {"thread_id": user_id}, "recursion_limit": 25}
+    turn_id = new_turn_id()
+    inp: dict = {"messages": [{"role": "user", "content": text, "ts": now_iso()}], "channel_user_id": user_id, "turn_id": turn_id}
+    if customer_id:  # khách đã đăng nhập tài khoản (hội thoại cus_<mã khách>)
+        inp["customer_id"] = customer_id
+    if customer_id:
+        inp["verification"] = "account"
+    usage = gemini_llm.start_usage()
+    started = time.perf_counter()
+    out = graph.invoke(inp, config)
+    latency_ms = int((time.perf_counter() - started) * 1000)
+    router = out.get("router", {})
+    results = out.get("agent_results", {})
+    sup = out.get("supervisor") or {}
+    cache_hit = out.get("cache_hit")
+    review = out.get("review") or {}
+    errors = ([f"router:{router['error']}"] if router.get("error") else []) + \
+        [f"agent:{name}:{r['error']}" for name, r in results.items() if r.get("error")] + \
+        (["supervisor_failed"] if review.get("escalate_reason") == "supervisor_failed" else [])
+    shown_agents = list(results) or (cache_hit or {}).get("agents") or []
+    steps = summarize_steps(results)
+    if sup.get("reason"):
+        steps.insert(0, {"agent": "supervisor", "tool": "supervisor.plan", "ok": True, "refs": [],
+                         "input": {"capabilities": ", ".join(sup.get("capabilities") or []) or "-", "reason": sup["reason"][:300]}})
+    if cache_hit:
+        steps.append({"agent": "cache", "tool": "semantic_cache", "ok": True, "refs": [],
+                      "input": {"mode": cache_hit["mode"], "similarity": cache_hit["similarity"], "stage": cache_hit.get("stage"),
+                                "cached_question": (cache_hit.get("question") or "")[:120]}})
+    try:
+        record_conversation(user_id, channel, graph, escalated=out.get("escalated", False))
+    except Exception:  # không để lỗi ghi bảng tóm tắt làm hỏng câu trả lời cho khách
+        log.exception("Không cập nhật được bảng conversations")
+    answered = True if cache_hit else review.get("answered") if isinstance(review.get("answered"), bool) else None
+    try:
+        p.analytics.record_turn({
+            "turn_id": turn_id, "user_id": user_id, "channel": channel, "intents": router.get("intents") or [],
+            "agents": shown_agents, "escalated": out.get("escalated", False), "ticket_id": out.get("ticket_id"),
+            "latency_ms": latency_ms, "failed": bool(errors) and not cache_hit,
+            "tokens": usage["total"] or None, "llm_calls": usage["calls"], "steps": steps,
+            "confidence": router.get("confidence") if isinstance(router.get("confidence"), (int, float)) else None,
+            "question": mask_pii(text)[:500], "answered": answered, "errors": errors, "cache_hit": bool(cache_hit),
+            "workflow": sup.get("workflow"), "customer_id": out.get("customer_id"),
+            "sentiment": router.get("sentiment"), "urgency": router.get("urgency"),
+        })
+    except Exception:
+        log.exception("Không ghi được thống kê lượt chat")
+    _maybe_cache(text, out, results, review, sup)
+    return {
+        "reply": out["final_reply"],
+        "guardrail": router.get("guardrail"),
+        "paused": False,
+        "assigned_to": None,
+        "intents": router.get("intents"),
+        "agents": shown_agents,
+        "escalated": out.get("escalated", False),
+        "ticket_id": out.get("ticket_id"),
+        "customer_id": out.get("customer_id"),
+        "turn_id": turn_id,
+        "suggest_handoff": agents.suggest_handoff(out),
+        "cache_hit": bool(cache_hit),
+        "case_id": (results.get("case") or {}).get("case_id"),
+    }
+
+
+def _maybe_cache(text: str, out: dict, results: dict, review: dict, sup: dict) -> None:
+    """Lưu câu trả lời vào semantic cache khi chắc chắn không phụ thuộc người hỏi: câu hỏi chính sách thuần, chỉ Knowledge
+    Agent trả lời, trả lời được, không chuyển nhân viên, không lỗi, không nhắc vấn đề riêng của khách, không chứa tên khách."""
+    router = out.get("router") or {}
+    if out.get("cache_hit") or out.get("escalated") or set(router.get("intents") or []) != {"policy_faq"} or list(results) != ["rag"]:
+        return
+    if review.get("answered") is not True or review.get("escalate_reason") or any(r.get("error") for r in results.values()):
+        return
+    if sup.get("proactive_notes") or not cacheable_question(text):
+        return
+    reply = out.get("final_reply") or ""
+    name = get_store().customer_name(out.get("customer_id")) or ""
+    if any(len(part) > 2 and part in reply for part in name.split()):
+        return  # câu trả lời có tên khách: không dùng chung được
+    refs = [r for s in summarize_steps(results) for r in s.get("refs") or []][:5]
+    get_cache().put("support_faq", text, reply, {"intents": ["policy_faq"], "agents": ["rag"], "refs": refs})

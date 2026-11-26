@@ -1,0 +1,36 @@
+# PostgreSQL + pgvector (hội thoại, phiếu, khách, đơn, vector tài liệu RAG) + Redis (chống trùng, giới hạn tần suất).  Chạy: docker compose up -d
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: support-postgres
+    environment:
+      POSTGRES_USER: support
+      POSTGRES_PASSWORD: support
+      POSTGRES_DB: support
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata_vector:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U support -d support"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: support-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  # pgdata: volume cũ của postgres:17-alpine (giữ lại để phòng; dữ liệu đã chuyển sang pgdata_vector)
+  pgdata:
+  pgdata_vector:

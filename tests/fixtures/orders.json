@@ -1,0 +1,4112 @@
+[
+  {
+    "order_id": "DH10001",
+    "customer_id": "C005",
+    "status": "cancelled",
+    "created_at": "2026-10-20T04:00:00",
+    "items": [
+      {
+        "sku": "AC-ANK-65W",
+        "name": "Sạc nhanh Anker 65W GaN",
+        "qty": 2,
+        "unit_price": 790000,
+        "category": "accessory"
+      }
+    ],
+    "subtotal": 1580000,
+    "shipping_fee": 0,
+    "total": 1580000,
+    "payment_method": "VNPay",
+    "shipping_address": "277 đường số 25, TP. Hồ Chí Minh",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10002",
+    "customer_id": "C007",
+    "status": "delivered",
+    "created_at": "2026-10-29T12:00:00",
+    "items": [
+      {
+        "sku": "WT-AW-S10",
+        "name": "Apple Watch Series 10 GPS 42mm",
+        "qty": 2,
+        "unit_price": 10490000,
+        "category": "watch"
+      }
+    ],
+    "subtotal": 20980000,
+    "shipping_fee": 0,
+    "total": 20980000,
+    "payment_method": "COD",
+    "shipping_address": "127 đường số 8, Đà Nẵng",
+    "carrier": "GHN",
+    "tracking_no": "GH2452066459",
+    "delivered_at": "2026-11-02T12:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-29T14:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-30T12:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-10-31T08:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-02T12:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10003",
+    "customer_id": "C019",
+    "status": "delivered",
+    "created_at": "2026-11-24T07:00:00",
+    "items": [
+      {
+        "sku": "LT-AS-VIVO15",
+        "name": "ASUS Vivobook 15 OLED",
+        "qty": 1,
+        "unit_price": 15990000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 15990000,
+    "shipping_fee": 0,
+    "total": 15990000,
+    "payment_method": "COD",
+    "shipping_address": "170 đường số 3, Hà Nội",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI6317189421",
+    "delivered_at": "2026-11-24T06:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-24T09:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-25T07:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-11-26T03:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-24T06:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10004",
+    "customer_id": "C018",
+    "status": "shipping",
+    "created_at": "2026-10-18T15:00:00",
+    "items": [
+      {
+        "sku": "LT-AS-VIVO15",
+        "name": "ASUS Vivobook 15 OLED",
+        "qty": 2,
+        "unit_price": 15990000,
+        "category": "laptop"
+      },
+      {
+        "sku": "WT-XM-B9",
+        "name": "Xiaomi Smart Band 9",
+        "qty": 1,
+        "unit_price": 890000,
+        "category": "watch"
+      }
+    ],
+    "subtotal": 32870000,
+    "shipping_fee": 0,
+    "total": 32870000,
+    "payment_method": "COD",
+    "shipping_address": "50 đường số 22, Đà Nẵng",
+    "carrier": "GHTK",
+    "tracking_no": "GH6816663775",
+    "delivered_at": null,
+    "estimated_delivery": "2026-11-26",
+    "tracking_events": [
+      {
+        "time": "2026-10-18T17:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-19T15:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-10-20T11:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10005",
+    "customer_id": "C002",
+    "status": "confirmed",
+    "created_at": "2026-11-20T21:00:00",
+    "items": [
+      {
+        "sku": "PH-SS-A56",
+        "name": "Samsung Galaxy A56 5G",
+        "qty": 1,
+        "unit_price": 9490000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 9490000,
+    "shipping_fee": 0,
+    "total": 9490000,
+    "payment_method": "VNPay",
+    "shipping_address": "98 đường số 18, Hải Phòng",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10006",
+    "customer_id": "C015",
+    "status": "shipping",
+    "created_at": "2026-10-28T04:00:00",
+    "items": [
+      {
+        "sku": "WT-AW-S10",
+        "name": "Apple Watch Series 10 GPS 42mm",
+        "qty": 1,
+        "unit_price": 10490000,
+        "category": "watch"
+      }
+    ],
+    "subtotal": 10490000,
+    "shipping_fee": 0,
+    "total": 10490000,
+    "payment_method": "COD",
+    "shipping_address": "227 đường số 26, TP. Hồ Chí Minh",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI1420514789",
+    "delivered_at": null,
+    "estimated_delivery": "2026-11-27",
+    "tracking_events": [
+      {
+        "time": "2026-10-28T06:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-29T04:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-10-30T00:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10007",
+    "customer_id": "C001",
+    "status": "confirmed",
+    "created_at": "2026-11-09T04:00:00",
+    "items": [
+      {
+        "sku": "WT-XM-B9",
+        "name": "Xiaomi Smart Band 9",
+        "qty": 2,
+        "unit_price": 890000,
+        "category": "watch"
+      },
+      {
+        "sku": "LT-DL-XPS13",
+        "name": "Dell XPS 13 9350",
+        "qty": 1,
+        "unit_price": 38990000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 40770000,
+    "shipping_fee": 0,
+    "total": 40770000,
+    "payment_method": "VNPay",
+    "shipping_address": "195 đường số 1, Đà Nẵng",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10008",
+    "customer_id": "C013",
+    "status": "delivered",
+    "created_at": "2026-10-26T00:00:00",
+    "items": [
+      {
+        "sku": "AC-ANK-PB10",
+        "name": "Pin dự phòng Anker 10000mAh",
+        "qty": 2,
+        "unit_price": 590000,
+        "category": "accessory"
+      },
+      {
+        "sku": "GC-TZ-500K",
+        "name": "Thẻ quà tặng TechZone 500.000đ",
+        "qty": 1,
+        "unit_price": 500000,
+        "category": "gift_card"
+      }
+    ],
+    "subtotal": 1680000,
+    "shipping_fee": 0,
+    "total": 1680000,
+    "payment_method": "VNPay",
+    "shipping_address": "152 đường số 7, Cần Thơ",
+    "carrier": "GHN",
+    "tracking_no": "GH3328710672",
+    "delivered_at": "2026-10-30T00:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-26T02:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-27T00:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-10-27T20:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-30T00:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10009",
+    "customer_id": "C002",
+    "status": "cancelled",
+    "created_at": "2026-10-22T17:00:00",
+    "items": [
+      {
+        "sku": "PH-IP16P-256",
+        "name": "iPhone 16 Pro 256GB",
+        "qty": 1,
+        "unit_price": 28990000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 28990000,
+    "shipping_fee": 0,
+    "total": 28990000,
+    "payment_method": "VNPay",
+    "shipping_address": "36 đường số 20, Hải Phòng",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10010",
+    "customer_id": "C003",
+    "status": "delivered",
+    "created_at": "2026-10-30T06:00:00",
+    "items": [
+      {
+        "sku": "LT-AS-VIVO15",
+        "name": "ASUS Vivobook 15 OLED",
+        "qty": 1,
+        "unit_price": 15990000,
+        "category": "laptop"
+      },
+      {
+        "sku": "AC-LOGI-MX3S",
+        "name": "Chuột Logitech MX Master 3S",
+        "qty": 1,
+        "unit_price": 2290000,
+        "category": "accessory"
+      },
+      {
+        "sku": "AC-CASE-IP16",
+        "name": "Ốp lưng silicon iPhone 16",
+        "qty": 2,
+        "unit_price": 1190000,
+        "category": "accessory"
+      }
+    ],
+    "subtotal": 20660000,
+    "shipping_fee": 0,
+    "total": 20660000,
+    "payment_method": "Momo",
+    "shipping_address": "134 đường số 7, Đà Nẵng",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI8370987661",
+    "delivered_at": "2026-11-01T06:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-30T08:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-31T06:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-11-01T02:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-01T06:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10011",
+    "customer_id": "C005",
+    "status": "delivered",
+    "created_at": "2026-10-25T23:00:00",
+    "items": [
+      {
+        "sku": "PH-IP16-128",
+        "name": "iPhone 16 128GB",
+        "qty": 2,
+        "unit_price": 19990000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 39980000,
+    "shipping_fee": 0,
+    "total": 39980000,
+    "payment_method": "COD",
+    "shipping_address": "38 đường số 18, TP. Hồ Chí Minh",
+    "carrier": "GHN",
+    "tracking_no": "GH7467725516",
+    "delivered_at": "2026-10-27T23:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-26T01:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-26T23:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-10-27T19:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-27T23:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10012",
+    "customer_id": "C003",
+    "status": "delivered",
+    "created_at": "2026-11-01T00:00:00",
+    "items": [
+      {
+        "sku": "WT-AW-S10",
+        "name": "Apple Watch Series 10 GPS 42mm",
+        "qty": 1,
+        "unit_price": 10490000,
+        "category": "watch"
+      }
+    ],
+    "subtotal": 10490000,
+    "shipping_fee": 0,
+    "total": 10490000,
+    "payment_method": "COD",
+    "shipping_address": "284 đường số 10, Đà Nẵng",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI4771526597",
+    "delivered_at": "2026-11-04T00:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-01T02:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-02T00:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-11-02T20:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-04T00:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10013",
+    "customer_id": "C004",
+    "status": "shipping",
+    "created_at": "2026-11-07T00:00:00",
+    "items": [
+      {
+        "sku": "LT-DL-XPS13",
+        "name": "Dell XPS 13 9350",
+        "qty": 1,
+        "unit_price": 38990000,
+        "category": "laptop"
+      },
+      {
+        "sku": "TB-SS-TABS10",
+        "name": "Samsung Galaxy Tab S10 FE",
+        "qty": 2,
+        "unit_price": 12490000,
+        "category": "tablet"
+      },
+      {
+        "sku": "GC-TZ-500K",
+        "name": "Thẻ quà tặng TechZone 500.000đ",
+        "qty": 1,
+        "unit_price": 500000,
+        "category": "gift_card"
+      }
+    ],
+    "subtotal": 64470000,
+    "shipping_fee": 0,
+    "total": 64470000,
+    "payment_method": "COD",
+    "shipping_address": "48 đường số 21, Hải Phòng",
+    "carrier": "GHTK",
+    "tracking_no": "GH8856990236",
+    "delivered_at": null,
+    "estimated_delivery": "2026-11-25",
+    "tracking_events": [
+      {
+        "time": "2026-11-07T02:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-08T00:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-11-08T20:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-24T04:00:00",
+        "event": "Giao không thành công: không liên lạc được người nhận, sẽ giao lại"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10014",
+    "customer_id": "C005",
+    "status": "delivered",
+    "created_at": "2026-11-13T10:00:00",
+    "items": [
+      {
+        "sku": "AC-ANK-PB10",
+        "name": "Pin dự phòng Anker 10000mAh",
+        "qty": 1,
+        "unit_price": 590000,
+        "category": "accessory"
+      },
+      {
+        "sku": "AU-JBL-FLIP6",
+        "name": "Loa JBL Flip 6",
+        "qty": 1,
+        "unit_price": 2590000,
+        "category": "audio"
+      }
+    ],
+    "subtotal": 3180000,
+    "shipping_fee": 0,
+    "total": 3180000,
+    "payment_method": "COD",
+    "shipping_address": "77 đường số 18, TP. Hồ Chí Minh",
+    "carrier": "GHN",
+    "tracking_no": "GH8879525611",
+    "delivered_at": "2026-11-17T10:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-13T12:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-14T10:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-11-15T06:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-17T10:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10015",
+    "customer_id": "C014",
+    "status": "shipping",
+    "created_at": "2026-11-22T00:00:00",
+    "items": [
+      {
+        "sku": "PH-IP16P-256",
+        "name": "iPhone 16 Pro 256GB",
+        "qty": 1,
+        "unit_price": 28990000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 28990000,
+    "shipping_fee": 0,
+    "total": 28990000,
+    "payment_method": "VNPay",
+    "shipping_address": "128 đường số 22, TP. Hồ Chí Minh",
+    "carrier": "GHN",
+    "tracking_no": "GH9051829827",
+    "delivered_at": null,
+    "estimated_delivery": "2026-11-27",
+    "tracking_events": [
+      {
+        "time": "2026-11-22T02:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-23T00:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-11-23T20:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10016",
+    "customer_id": "C008",
+    "status": "shipping",
+    "created_at": "2026-11-12T20:00:00",
+    "items": [
+      {
+        "sku": "LT-MBA-M3",
+        "name": "MacBook Air 13 M3 16GB/256GB",
+        "qty": 1,
+        "unit_price": 27490000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 27490000,
+    "shipping_fee": 0,
+    "total": 27490000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "128 đường số 9, TP. Hồ Chí Minh",
+    "carrier": "GHN",
+    "tracking_no": "GH5759234471",
+    "delivered_at": null,
+    "estimated_delivery": "2026-11-25",
+    "tracking_events": [
+      {
+        "time": "2026-11-12T22:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-13T20:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-11-14T16:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10017",
+    "customer_id": "C008",
+    "status": "delivered",
+    "created_at": "2026-10-25T22:00:00",
+    "items": [
+      {
+        "sku": "LT-AS-VIVO15",
+        "name": "ASUS Vivobook 15 OLED",
+        "qty": 1,
+        "unit_price": 15990000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 15990000,
+    "shipping_fee": 0,
+    "total": 15990000,
+    "payment_method": "COD",
+    "shipping_address": "99 đường số 13, TP. Hồ Chí Minh",
+    "carrier": "GHTK",
+    "tracking_no": "GH8616379926",
+    "delivered_at": "2026-10-28T22:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-26T00:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-26T22:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-10-27T18:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-28T22:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10018",
+    "customer_id": "C013",
+    "status": "delivered",
+    "created_at": "2026-11-23T06:00:00",
+    "items": [
+      {
+        "sku": "LT-MBA-M3",
+        "name": "MacBook Air 13 M3 16GB/256GB",
+        "qty": 1,
+        "unit_price": 27490000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 27490000,
+    "shipping_fee": 0,
+    "total": 27490000,
+    "payment_method": "COD",
+    "shipping_address": "56 đường số 20, Cần Thơ",
+    "carrier": "GHTK",
+    "tracking_no": "GH8672650595",
+    "delivered_at": "2026-11-24T06:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-23T08:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-24T06:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-11-25T02:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-24T06:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10019",
+    "customer_id": "C017",
+    "status": "confirmed",
+    "created_at": "2026-10-30T15:00:00",
+    "items": [
+      {
+        "sku": "LT-LN-LOQ",
+        "name": "Lenovo LOQ 15 Gaming RTX 4060",
+        "qty": 1,
+        "unit_price": 26490000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 26490000,
+    "shipping_fee": 0,
+    "total": 26490000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "1 đường số 17, Cần Thơ",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10020",
+    "customer_id": "C018",
+    "status": "delivered",
+    "created_at": "2026-10-31T20:00:00",
+    "items": [
+      {
+        "sku": "GC-TZ-500K",
+        "name": "Thẻ quà tặng TechZone 500.000đ",
+        "qty": 1,
+        "unit_price": 500000,
+        "category": "gift_card"
+      }
+    ],
+    "subtotal": 500000,
+    "shipping_fee": 30000,
+    "total": 530000,
+    "payment_method": "Momo",
+    "shipping_address": "64 đường số 24, Đà Nẵng",
+    "carrier": "GHTK",
+    "tracking_no": "GH7473041886",
+    "delivered_at": "2026-11-04T20:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-31T22:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-01T20:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-11-02T16:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-04T20:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10021",
+    "customer_id": "C013",
+    "status": "delivered",
+    "created_at": "2026-10-20T05:00:00",
+    "items": [
+      {
+        "sku": "AU-JBL-FLIP6",
+        "name": "Loa JBL Flip 6",
+        "qty": 2,
+        "unit_price": 2590000,
+        "category": "audio"
+      }
+    ],
+    "subtotal": 5180000,
+    "shipping_fee": 0,
+    "total": 5180000,
+    "payment_method": "VNPay",
+    "shipping_address": "292 đường số 10, Cần Thơ",
+    "carrier": "GHTK",
+    "tracking_no": "GH5296710795",
+    "delivered_at": "2026-10-23T05:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-20T07:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-21T05:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-10-22T01:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-23T05:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10022",
+    "customer_id": "C019",
+    "status": "delivered",
+    "created_at": "2026-10-25T19:00:00",
+    "items": [
+      {
+        "sku": "GC-TZ-500K",
+        "name": "Thẻ quà tặng TechZone 500.000đ",
+        "qty": 2,
+        "unit_price": 500000,
+        "category": "gift_card"
+      },
+      {
+        "sku": "LT-DL-XPS13",
+        "name": "Dell XPS 13 9350",
+        "qty": 1,
+        "unit_price": 38990000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 39990000,
+    "shipping_fee": 0,
+    "total": 39990000,
+    "payment_method": "COD",
+    "shipping_address": "146 đường số 17, Hà Nội",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI2439622619",
+    "delivered_at": "2026-10-27T19:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-25T21:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-26T19:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-10-27T15:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-27T19:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10023",
+    "customer_id": "C008",
+    "status": "delivered",
+    "created_at": "2026-11-15T09:00:00",
+    "items": [
+      {
+        "sku": "LT-AS-VIVO15",
+        "name": "ASUS Vivobook 15 OLED",
+        "qty": 2,
+        "unit_price": 15990000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 31980000,
+    "shipping_fee": 0,
+    "total": 31980000,
+    "payment_method": "COD",
+    "shipping_address": "234 đường số 14, TP. Hồ Chí Minh",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI3472487690",
+    "delivered_at": "2026-11-19T09:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-15T11:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-16T09:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-11-17T05:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-19T09:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10024",
+    "customer_id": "C016",
+    "status": "delivered",
+    "created_at": "2026-11-09T05:00:00",
+    "items": [
+      {
+        "sku": "PH-SS-A56",
+        "name": "Samsung Galaxy A56 5G",
+        "qty": 2,
+        "unit_price": 9490000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 18980000,
+    "shipping_fee": 0,
+    "total": 18980000,
+    "payment_method": "VNPay",
+    "shipping_address": "91 đường số 26, TP. Hồ Chí Minh",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI7519578899",
+    "delivered_at": "2026-11-11T05:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-09T07:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-10T05:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-11-11T01:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-11T05:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10025",
+    "customer_id": "C004",
+    "status": "cancelled",
+    "created_at": "2026-11-15T19:00:00",
+    "items": [
+      {
+        "sku": "AC-ANK-PB10",
+        "name": "Pin dự phòng Anker 10000mAh",
+        "qty": 2,
+        "unit_price": 590000,
+        "category": "accessory"
+      },
+      {
+        "sku": "AC-CASE-IP16",
+        "name": "Ốp lưng silicon iPhone 16",
+        "qty": 2,
+        "unit_price": 1190000,
+        "category": "accessory"
+      },
+      {
+        "sku": "TB-SS-TABS10",
+        "name": "Samsung Galaxy Tab S10 FE",
+        "qty": 2,
+        "unit_price": 12490000,
+        "category": "tablet"
+      }
+    ],
+    "subtotal": 28540000,
+    "shipping_fee": 0,
+    "total": 28540000,
+    "payment_method": "VNPay",
+    "shipping_address": "244 đường số 15, Hải Phòng",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10026",
+    "customer_id": "C009",
+    "status": "delivered",
+    "created_at": "2026-10-15T01:00:00",
+    "items": [
+      {
+        "sku": "WT-XM-B9",
+        "name": "Xiaomi Smart Band 9",
+        "qty": 1,
+        "unit_price": 890000,
+        "category": "watch"
+      },
+      {
+        "sku": "SW-MS365-1Y",
+        "name": "Microsoft 365 Personal 1 năm",
+        "qty": 2,
+        "unit_price": 1190000,
+        "category": "software"
+      },
+      {
+        "sku": "LT-AS-VIVO15",
+        "name": "ASUS Vivobook 15 OLED",
+        "qty": 1,
+        "unit_price": 15990000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 19260000,
+    "shipping_fee": 0,
+    "total": 19260000,
+    "payment_method": "Momo",
+    "shipping_address": "121 đường số 9, Đà Nẵng",
+    "carrier": "GHTK",
+    "tracking_no": "GH3319936135",
+    "delivered_at": "2026-10-17T01:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-15T03:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-16T01:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-10-16T21:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-17T01:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10027",
+    "customer_id": "C013",
+    "status": "shipping",
+    "created_at": "2026-10-10T03:00:00",
+    "items": [
+      {
+        "sku": "AU-JBL-FLIP6",
+        "name": "Loa JBL Flip 6",
+        "qty": 2,
+        "unit_price": 2590000,
+        "category": "audio"
+      }
+    ],
+    "subtotal": 5180000,
+    "shipping_fee": 0,
+    "total": 5180000,
+    "payment_method": "Momo",
+    "shipping_address": "278 đường số 15, Cần Thơ",
+    "carrier": "GHTK",
+    "tracking_no": "GH1267429212",
+    "delivered_at": null,
+    "estimated_delivery": "2026-11-26",
+    "tracking_events": [
+      {
+        "time": "2026-10-10T05:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-11T03:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-10-11T23:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10028",
+    "customer_id": "C019",
+    "status": "pending",
+    "created_at": "2026-10-18T21:00:00",
+    "items": [
+      {
+        "sku": "PH-IP16-128",
+        "name": "iPhone 16 128GB",
+        "qty": 1,
+        "unit_price": 19990000,
+        "category": "phone"
+      },
+      {
+        "sku": "AU-APP-PRO2",
+        "name": "AirPods Pro 2 USB-C",
+        "qty": 2,
+        "unit_price": 5990000,
+        "category": "audio"
+      }
+    ],
+    "subtotal": 31970000,
+    "shipping_fee": 0,
+    "total": 31970000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "276 đường số 24, Hà Nội",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10029",
+    "customer_id": "C018",
+    "status": "delivered",
+    "created_at": "2026-10-24T02:00:00",
+    "items": [
+      {
+        "sku": "AU-JBL-FLIP6",
+        "name": "Loa JBL Flip 6",
+        "qty": 2,
+        "unit_price": 2590000,
+        "category": "audio"
+      }
+    ],
+    "subtotal": 5180000,
+    "shipping_fee": 0,
+    "total": 5180000,
+    "payment_method": "COD",
+    "shipping_address": "200 đường số 11, Đà Nẵng",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI1116402431",
+    "delivered_at": "2026-10-28T02:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-24T04:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-25T02:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-10-25T22:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-28T02:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10030",
+    "customer_id": "C015",
+    "status": "shipping",
+    "created_at": "2026-11-21T01:00:00",
+    "items": [
+      {
+        "sku": "TB-SS-TABS10",
+        "name": "Samsung Galaxy Tab S10 FE",
+        "qty": 2,
+        "unit_price": 12490000,
+        "category": "tablet"
+      },
+      {
+        "sku": "LT-DL-XPS13",
+        "name": "Dell XPS 13 9350",
+        "qty": 1,
+        "unit_price": 38990000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 63970000,
+    "shipping_fee": 0,
+    "total": 63970000,
+    "payment_method": "Momo",
+    "shipping_address": "195 đường số 9, TP. Hồ Chí Minh",
+    "carrier": "GHTK",
+    "tracking_no": "GH5646751885",
+    "delivered_at": null,
+    "estimated_delivery": "2026-11-25",
+    "tracking_events": [
+      {
+        "time": "2026-11-21T03:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-22T01:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-11-22T21:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10031",
+    "customer_id": "C002",
+    "status": "delivered",
+    "created_at": "2026-11-09T13:00:00",
+    "items": [
+      {
+        "sku": "SW-MS365-1Y",
+        "name": "Microsoft 365 Personal 1 năm",
+        "qty": 1,
+        "unit_price": 1190000,
+        "category": "software"
+      }
+    ],
+    "subtotal": 1190000,
+    "shipping_fee": 0,
+    "total": 1190000,
+    "payment_method": "COD",
+    "shipping_address": "127 đường số 7, Hải Phòng",
+    "carrier": "GHN",
+    "tracking_no": "GH3668616333",
+    "delivered_at": "2026-11-11T13:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-09T15:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-10T13:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-11-11T09:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-11T13:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10032",
+    "customer_id": "C004",
+    "status": "delivered",
+    "created_at": "2026-10-25T11:00:00",
+    "items": [
+      {
+        "sku": "AU-APP-PRO2",
+        "name": "AirPods Pro 2 USB-C",
+        "qty": 1,
+        "unit_price": 5990000,
+        "category": "audio"
+      }
+    ],
+    "subtotal": 5990000,
+    "shipping_fee": 0,
+    "total": 5990000,
+    "payment_method": "COD",
+    "shipping_address": "84 đường số 10, Hải Phòng",
+    "carrier": "GHN",
+    "tracking_no": "GH3485432021",
+    "delivered_at": "2026-10-28T11:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-25T13:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-26T11:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-10-27T07:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-28T11:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10033",
+    "customer_id": "C013",
+    "status": "delivered",
+    "created_at": "2026-10-10T03:00:00",
+    "items": [
+      {
+        "sku": "AC-LOGI-MX3S",
+        "name": "Chuột Logitech MX Master 3S",
+        "qty": 1,
+        "unit_price": 2290000,
+        "category": "accessory"
+      }
+    ],
+    "subtotal": 2290000,
+    "shipping_fee": 0,
+    "total": 2290000,
+    "payment_method": "COD",
+    "shipping_address": "155 đường số 28, Cần Thơ",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI4361393222",
+    "delivered_at": "2026-10-13T03:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-10T05:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-11T03:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-10-11T23:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-13T03:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10034",
+    "customer_id": "C012",
+    "status": "confirmed",
+    "created_at": "2026-10-22T13:00:00",
+    "items": [
+      {
+        "sku": "PH-IP16-128",
+        "name": "iPhone 16 128GB",
+        "qty": 2,
+        "unit_price": 19990000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 39980000,
+    "shipping_fee": 0,
+    "total": 39980000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "55 đường số 14, Hải Phòng",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10035",
+    "customer_id": "C012",
+    "status": "cancelled",
+    "created_at": "2026-10-10T05:00:00",
+    "items": [
+      {
+        "sku": "LT-MBA-M3",
+        "name": "MacBook Air 13 M3 16GB/256GB",
+        "qty": 1,
+        "unit_price": 27490000,
+        "category": "laptop"
+      },
+      {
+        "sku": "AC-ANK-65W",
+        "name": "Sạc nhanh Anker 65W GaN",
+        "qty": 2,
+        "unit_price": 790000,
+        "category": "accessory"
+      }
+    ],
+    "subtotal": 29070000,
+    "shipping_fee": 0,
+    "total": 29070000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "224 đường số 27, Hải Phòng",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10036",
+    "customer_id": "C019",
+    "status": "delivered",
+    "created_at": "2026-11-04T02:00:00",
+    "items": [
+      {
+        "sku": "LT-LN-LOQ",
+        "name": "Lenovo LOQ 15 Gaming RTX 4060",
+        "qty": 2,
+        "unit_price": 26490000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 52980000,
+    "shipping_fee": 0,
+    "total": 52980000,
+    "payment_method": "VNPay",
+    "shipping_address": "238 đường số 19, Hà Nội",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI8164814926",
+    "delivered_at": "2026-11-07T02:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-04T04:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-05T02:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-11-05T22:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-07T02:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": "refunded"
+  },
+  {
+    "order_id": "DH10037",
+    "customer_id": "C011",
+    "status": "shipping",
+    "created_at": "2026-10-24T03:00:00",
+    "items": [
+      {
+        "sku": "LT-LN-LOQ",
+        "name": "Lenovo LOQ 15 Gaming RTX 4060",
+        "qty": 1,
+        "unit_price": 26490000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 26490000,
+    "shipping_fee": 0,
+    "total": 26490000,
+    "payment_method": "Momo",
+    "shipping_address": "142 đường số 18, TP. Hồ Chí Minh",
+    "carrier": "GHN",
+    "tracking_no": "GH1820581106",
+    "delivered_at": null,
+    "estimated_delivery": "2026-11-25",
+    "tracking_events": [
+      {
+        "time": "2026-10-24T05:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-25T03:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-10-25T23:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10038",
+    "customer_id": "C016",
+    "status": "delivered",
+    "created_at": "2026-10-10T18:00:00",
+    "items": [
+      {
+        "sku": "WT-AW-S10",
+        "name": "Apple Watch Series 10 GPS 42mm",
+        "qty": 1,
+        "unit_price": 10490000,
+        "category": "watch"
+      },
+      {
+        "sku": "PH-IP16-128",
+        "name": "iPhone 16 128GB",
+        "qty": 1,
+        "unit_price": 19990000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 30480000,
+    "shipping_fee": 0,
+    "total": 30480000,
+    "payment_method": "VNPay",
+    "shipping_address": "208 đường số 23, TP. Hồ Chí Minh",
+    "carrier": "GHN",
+    "tracking_no": "GH7792729530",
+    "delivered_at": "2026-10-13T18:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-10T20:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-11T18:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-10-12T14:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-13T18:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10039",
+    "customer_id": "C012",
+    "status": "delivered",
+    "created_at": "2026-10-19T23:00:00",
+    "items": [
+      {
+        "sku": "WT-AW-S10",
+        "name": "Apple Watch Series 10 GPS 42mm",
+        "qty": 1,
+        "unit_price": 10490000,
+        "category": "watch"
+      }
+    ],
+    "subtotal": 10490000,
+    "shipping_fee": 0,
+    "total": 10490000,
+    "payment_method": "Momo",
+    "shipping_address": "129 đường số 8, Hải Phòng",
+    "carrier": "GHN",
+    "tracking_no": "GH4097892639",
+    "delivered_at": "2026-10-22T23:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-20T01:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-20T23:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-10-21T19:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-22T23:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10040",
+    "customer_id": "C018",
+    "status": "shipping",
+    "created_at": "2026-11-12T03:00:00",
+    "items": [
+      {
+        "sku": "LT-LN-LOQ",
+        "name": "Lenovo LOQ 15 Gaming RTX 4060",
+        "qty": 1,
+        "unit_price": 26490000,
+        "category": "laptop"
+      },
+      {
+        "sku": "AC-LOGI-MX3S",
+        "name": "Chuột Logitech MX Master 3S",
+        "qty": 1,
+        "unit_price": 2290000,
+        "category": "accessory"
+      }
+    ],
+    "subtotal": 28780000,
+    "shipping_fee": 0,
+    "total": 28780000,
+    "payment_method": "VNPay",
+    "shipping_address": "152 đường số 8, Đà Nẵng",
+    "carrier": "GHTK",
+    "tracking_no": "GH6065662867",
+    "delivered_at": null,
+    "estimated_delivery": "2026-11-25",
+    "tracking_events": [
+      {
+        "time": "2026-11-12T05:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-13T03:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-11-13T23:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10041",
+    "customer_id": "C005",
+    "status": "delivered",
+    "created_at": "2026-11-22T08:00:00",
+    "items": [
+      {
+        "sku": "TB-IPAD-A16",
+        "name": "iPad 11 inch A16 WiFi 128GB",
+        "qty": 2,
+        "unit_price": 9990000,
+        "category": "tablet"
+      },
+      {
+        "sku": "PH-XM-14T",
+        "name": "Xiaomi 14T 256GB",
+        "qty": 1,
+        "unit_price": 12990000,
+        "category": "phone"
+      },
+      {
+        "sku": "SW-MS365-1Y",
+        "name": "Microsoft 365 Personal 1 năm",
+        "qty": 1,
+        "unit_price": 1190000,
+        "category": "software"
+      }
+    ],
+    "subtotal": 34160000,
+    "shipping_fee": 0,
+    "total": 34160000,
+    "payment_method": "Momo",
+    "shipping_address": "241 đường số 16, TP. Hồ Chí Minh",
+    "carrier": "GHTK",
+    "tracking_no": "GH2463320861",
+    "delivered_at": "2026-11-24T08:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-22T10:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-23T08:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-11-24T04:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-24T08:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10042",
+    "customer_id": "C016",
+    "status": "confirmed",
+    "created_at": "2026-11-19T21:00:00",
+    "items": [
+      {
+        "sku": "PH-SS-S25",
+        "name": "Samsung Galaxy S25 256GB",
+        "qty": 1,
+        "unit_price": 21490000,
+        "category": "phone"
+      },
+      {
+        "sku": "AC-LOGI-MX3S",
+        "name": "Chuột Logitech MX Master 3S",
+        "qty": 1,
+        "unit_price": 2290000,
+        "category": "accessory"
+      }
+    ],
+    "subtotal": 23780000,
+    "shipping_fee": 0,
+    "total": 23780000,
+    "payment_method": "VNPay",
+    "shipping_address": "289 đường số 10, TP. Hồ Chí Minh",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10043",
+    "customer_id": "C003",
+    "status": "delivered",
+    "created_at": "2026-11-16T16:00:00",
+    "items": [
+      {
+        "sku": "AC-CASE-IP16",
+        "name": "Ốp lưng silicon iPhone 16",
+        "qty": 2,
+        "unit_price": 1190000,
+        "category": "accessory"
+      },
+      {
+        "sku": "LT-AS-VIVO15",
+        "name": "ASUS Vivobook 15 OLED",
+        "qty": 2,
+        "unit_price": 15990000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 34360000,
+    "shipping_fee": 0,
+    "total": 34360000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "153 đường số 28, Đà Nẵng",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI9547119184",
+    "delivered_at": "2026-11-19T16:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-16T18:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-17T16:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-11-18T12:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-19T16:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10044",
+    "customer_id": "C002",
+    "status": "confirmed",
+    "created_at": "2026-11-10T13:00:00",
+    "items": [
+      {
+        "sku": "LT-LN-LOQ",
+        "name": "Lenovo LOQ 15 Gaming RTX 4060",
+        "qty": 1,
+        "unit_price": 26490000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 26490000,
+    "shipping_fee": 0,
+    "total": 26490000,
+    "payment_method": "VNPay",
+    "shipping_address": "123 đường số 6, Hải Phòng",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10045",
+    "customer_id": "C018",
+    "status": "confirmed",
+    "created_at": "2026-11-14T09:00:00",
+    "items": [
+      {
+        "sku": "WT-AW-S10",
+        "name": "Apple Watch Series 10 GPS 42mm",
+        "qty": 2,
+        "unit_price": 10490000,
+        "category": "watch"
+      },
+      {
+        "sku": "AC-CASE-IP16",
+        "name": "Ốp lưng silicon iPhone 16",
+        "qty": 1,
+        "unit_price": 1190000,
+        "category": "accessory"
+      }
+    ],
+    "subtotal": 22170000,
+    "shipping_fee": 0,
+    "total": 22170000,
+    "payment_method": "COD",
+    "shipping_address": "119 đường số 10, Đà Nẵng",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10046",
+    "customer_id": "C010",
+    "status": "cancelled",
+    "created_at": "2026-11-19T12:00:00",
+    "items": [
+      {
+        "sku": "LT-LN-LOQ",
+        "name": "Lenovo LOQ 15 Gaming RTX 4060",
+        "qty": 1,
+        "unit_price": 26490000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 26490000,
+    "shipping_fee": 0,
+    "total": 26490000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "59 đường số 18, Cần Thơ",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10047",
+    "customer_id": "C008",
+    "status": "shipping",
+    "created_at": "2026-11-07T05:00:00",
+    "items": [
+      {
+        "sku": "PH-IP16P-256",
+        "name": "iPhone 16 Pro 256GB",
+        "qty": 1,
+        "unit_price": 28990000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 28990000,
+    "shipping_fee": 0,
+    "total": 28990000,
+    "payment_method": "Momo",
+    "shipping_address": "292 đường số 30, TP. Hồ Chí Minh",
+    "carrier": "GHTK",
+    "tracking_no": "GH2886149718",
+    "delivered_at": null,
+    "estimated_delivery": "2026-11-26",
+    "tracking_events": [
+      {
+        "time": "2026-11-07T07:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-08T05:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-11-09T01:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10048",
+    "customer_id": "C013",
+    "status": "delivered",
+    "created_at": "2026-10-22T16:00:00",
+    "items": [
+      {
+        "sku": "WT-AW-S10",
+        "name": "Apple Watch Series 10 GPS 42mm",
+        "qty": 1,
+        "unit_price": 10490000,
+        "category": "watch"
+      },
+      {
+        "sku": "PH-SS-S25",
+        "name": "Samsung Galaxy S25 256GB",
+        "qty": 2,
+        "unit_price": 21490000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 53470000,
+    "shipping_fee": 0,
+    "total": 53470000,
+    "payment_method": "Momo",
+    "shipping_address": "129 đường số 1, Cần Thơ",
+    "carrier": "GHN",
+    "tracking_no": "GH8822944679",
+    "delivered_at": "2026-10-26T16:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-22T18:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-23T16:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-10-24T12:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-26T16:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": "refunded"
+  },
+  {
+    "order_id": "DH10049",
+    "customer_id": "C006",
+    "status": "cancelled",
+    "created_at": "2026-10-21T13:00:00",
+    "items": [
+      {
+        "sku": "LT-LN-LOQ",
+        "name": "Lenovo LOQ 15 Gaming RTX 4060",
+        "qty": 2,
+        "unit_price": 26490000,
+        "category": "laptop"
+      },
+      {
+        "sku": "LT-MBA-M3",
+        "name": "MacBook Air 13 M3 16GB/256GB",
+        "qty": 2,
+        "unit_price": 27490000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 107960000,
+    "shipping_fee": 0,
+    "total": 107960000,
+    "payment_method": "COD",
+    "shipping_address": "241 đường số 12, Đà Nẵng",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10050",
+    "customer_id": "C014",
+    "status": "delivered",
+    "created_at": "2026-11-03T12:00:00",
+    "items": [
+      {
+        "sku": "LT-MBA-M3",
+        "name": "MacBook Air 13 M3 16GB/256GB",
+        "qty": 1,
+        "unit_price": 27490000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 27490000,
+    "shipping_fee": 0,
+    "total": 27490000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "254 đường số 10, TP. Hồ Chí Minh",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI9354542654",
+    "delivered_at": "2026-11-07T12:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-03T14:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-04T12:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-11-05T08:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-07T12:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": "refunded"
+  },
+  {
+    "order_id": "DH10051",
+    "customer_id": "C003",
+    "status": "delivered",
+    "created_at": "2026-11-07T23:00:00",
+    "items": [
+      {
+        "sku": "AU-SONY-XM5",
+        "name": "Sony WH-1000XM5",
+        "qty": 1,
+        "unit_price": 7490000,
+        "category": "audio"
+      }
+    ],
+    "subtotal": 7490000,
+    "shipping_fee": 0,
+    "total": 7490000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "212 đường số 2, Đà Nẵng",
+    "carrier": "GHN",
+    "tracking_no": "GH7521647547",
+    "delivered_at": "2026-11-11T23:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-08T01:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-08T23:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-11-09T19:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-11T23:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10052",
+    "customer_id": "C015",
+    "status": "pending",
+    "created_at": "2026-11-11T01:00:00",
+    "items": [
+      {
+        "sku": "PH-XM-14T",
+        "name": "Xiaomi 14T 256GB",
+        "qty": 2,
+        "unit_price": 12990000,
+        "category": "phone"
+      },
+      {
+        "sku": "TB-IPAD-A16",
+        "name": "iPad 11 inch A16 WiFi 128GB",
+        "qty": 1,
+        "unit_price": 9990000,
+        "category": "tablet"
+      },
+      {
+        "sku": "WT-AW-S10",
+        "name": "Apple Watch Series 10 GPS 42mm",
+        "qty": 1,
+        "unit_price": 10490000,
+        "category": "watch"
+      }
+    ],
+    "subtotal": 46460000,
+    "shipping_fee": 0,
+    "total": 46460000,
+    "payment_method": "VNPay",
+    "shipping_address": "82 đường số 10, TP. Hồ Chí Minh",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10053",
+    "customer_id": "C018",
+    "status": "pending",
+    "created_at": "2026-10-19T20:00:00",
+    "items": [
+      {
+        "sku": "LT-AS-VIVO15",
+        "name": "ASUS Vivobook 15 OLED",
+        "qty": 1,
+        "unit_price": 15990000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 15990000,
+    "shipping_fee": 0,
+    "total": 15990000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "61 đường số 21, Đà Nẵng",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10054",
+    "customer_id": "C005",
+    "status": "cancelled",
+    "created_at": "2026-10-10T00:00:00",
+    "items": [
+      {
+        "sku": "LT-LN-LOQ",
+        "name": "Lenovo LOQ 15 Gaming RTX 4060",
+        "qty": 2,
+        "unit_price": 26490000,
+        "category": "laptop"
+      },
+      {
+        "sku": "AU-JBL-FLIP6",
+        "name": "Loa JBL Flip 6",
+        "qty": 1,
+        "unit_price": 2590000,
+        "category": "audio"
+      },
+      {
+        "sku": "WT-XM-B9",
+        "name": "Xiaomi Smart Band 9",
+        "qty": 2,
+        "unit_price": 890000,
+        "category": "watch"
+      }
+    ],
+    "subtotal": 57350000,
+    "shipping_fee": 0,
+    "total": 57350000,
+    "payment_method": "VNPay",
+    "shipping_address": "197 đường số 7, TP. Hồ Chí Minh",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10055",
+    "customer_id": "C020",
+    "status": "shipping",
+    "created_at": "2026-11-20T01:00:00",
+    "items": [
+      {
+        "sku": "TB-SS-TABS10",
+        "name": "Samsung Galaxy Tab S10 FE",
+        "qty": 1,
+        "unit_price": 12490000,
+        "category": "tablet"
+      },
+      {
+        "sku": "AC-ANK-65W",
+        "name": "Sạc nhanh Anker 65W GaN",
+        "qty": 1,
+        "unit_price": 790000,
+        "category": "accessory"
+      }
+    ],
+    "subtotal": 13280000,
+    "shipping_fee": 0,
+    "total": 13280000,
+    "payment_method": "Momo",
+    "shipping_address": "153 đường số 27, TP. Hồ Chí Minh",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI8129391249",
+    "delivered_at": null,
+    "estimated_delivery": "2026-11-25",
+    "tracking_events": [
+      {
+        "time": "2026-11-20T03:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-21T01:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-11-21T21:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10056",
+    "customer_id": "C016",
+    "status": "delivered",
+    "created_at": "2026-11-02T16:00:00",
+    "items": [
+      {
+        "sku": "AU-SONY-XM5",
+        "name": "Sony WH-1000XM5",
+        "qty": 1,
+        "unit_price": 7490000,
+        "category": "audio"
+      },
+      {
+        "sku": "WT-AW-S10",
+        "name": "Apple Watch Series 10 GPS 42mm",
+        "qty": 1,
+        "unit_price": 10490000,
+        "category": "watch"
+      },
+      {
+        "sku": "TB-SS-TABS10",
+        "name": "Samsung Galaxy Tab S10 FE",
+        "qty": 2,
+        "unit_price": 12490000,
+        "category": "tablet"
+      }
+    ],
+    "subtotal": 42960000,
+    "shipping_fee": 0,
+    "total": 42960000,
+    "payment_method": "VNPay",
+    "shipping_address": "211 đường số 2, TP. Hồ Chí Minh",
+    "carrier": "GHTK",
+    "tracking_no": "GH8493451569",
+    "delivered_at": "2026-11-06T16:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-02T18:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-03T16:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-11-04T12:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-06T16:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10057",
+    "customer_id": "C013",
+    "status": "delivered",
+    "created_at": "2026-10-12T13:00:00",
+    "items": [
+      {
+        "sku": "WT-XM-B9",
+        "name": "Xiaomi Smart Band 9",
+        "qty": 1,
+        "unit_price": 890000,
+        "category": "watch"
+      }
+    ],
+    "subtotal": 890000,
+    "shipping_fee": 30000,
+    "total": 920000,
+    "payment_method": "VNPay",
+    "shipping_address": "258 đường số 19, Cần Thơ",
+    "carrier": "GHTK",
+    "tracking_no": "GH4735334423",
+    "delivered_at": "2026-10-15T13:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-12T15:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-13T13:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-10-14T09:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-15T13:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": "refunded"
+  },
+  {
+    "order_id": "DH10058",
+    "customer_id": "C015",
+    "status": "pending",
+    "created_at": "2026-11-14T20:00:00",
+    "items": [
+      {
+        "sku": "PH-SS-S25",
+        "name": "Samsung Galaxy S25 256GB",
+        "qty": 2,
+        "unit_price": 21490000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 42980000,
+    "shipping_fee": 0,
+    "total": 42980000,
+    "payment_method": "Momo",
+    "shipping_address": "174 đường số 20, TP. Hồ Chí Minh",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10059",
+    "customer_id": "C013",
+    "status": "confirmed",
+    "created_at": "2026-11-02T12:00:00",
+    "items": [
+      {
+        "sku": "AU-SONY-XM5",
+        "name": "Sony WH-1000XM5",
+        "qty": 2,
+        "unit_price": 7490000,
+        "category": "audio"
+      },
+      {
+        "sku": "TB-SS-TABS10",
+        "name": "Samsung Galaxy Tab S10 FE",
+        "qty": 1,
+        "unit_price": 12490000,
+        "category": "tablet"
+      },
+      {
+        "sku": "SW-MS365-1Y",
+        "name": "Microsoft 365 Personal 1 năm",
+        "qty": 1,
+        "unit_price": 1190000,
+        "category": "software"
+      }
+    ],
+    "subtotal": 28660000,
+    "shipping_fee": 0,
+    "total": 28660000,
+    "payment_method": "VNPay",
+    "shipping_address": "148 đường số 8, Cần Thơ",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10060",
+    "customer_id": "C003",
+    "status": "delivered",
+    "created_at": "2026-11-17T13:00:00",
+    "items": [
+      {
+        "sku": "WT-AW-S10",
+        "name": "Apple Watch Series 10 GPS 42mm",
+        "qty": 1,
+        "unit_price": 10490000,
+        "category": "watch"
+      }
+    ],
+    "subtotal": 10490000,
+    "shipping_fee": 0,
+    "total": 10490000,
+    "payment_method": "Momo",
+    "shipping_address": "15 đường số 2, Đà Nẵng",
+    "carrier": "GHTK",
+    "tracking_no": "GH4419410162",
+    "delivered_at": "2026-11-20T13:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-17T15:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-18T13:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-11-19T09:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-20T13:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10061",
+    "customer_id": "C014",
+    "status": "shipping",
+    "created_at": "2026-11-08T17:00:00",
+    "items": [
+      {
+        "sku": "AC-LOGI-MX3S",
+        "name": "Chuột Logitech MX Master 3S",
+        "qty": 1,
+        "unit_price": 2290000,
+        "category": "accessory"
+      },
+      {
+        "sku": "GC-TZ-500K",
+        "name": "Thẻ quà tặng TechZone 500.000đ",
+        "qty": 1,
+        "unit_price": 500000,
+        "category": "gift_card"
+      }
+    ],
+    "subtotal": 2790000,
+    "shipping_fee": 0,
+    "total": 2790000,
+    "payment_method": "VNPay",
+    "shipping_address": "41 đường số 20, TP. Hồ Chí Minh",
+    "carrier": "GHTK",
+    "tracking_no": "GH6329323383",
+    "delivered_at": null,
+    "estimated_delivery": "2026-11-27",
+    "tracking_events": [
+      {
+        "time": "2026-11-08T19:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-09T17:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-11-10T13:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-24T04:00:00",
+        "event": "Giao không thành công: không liên lạc được người nhận, sẽ giao lại"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10062",
+    "customer_id": "C015",
+    "status": "delivered",
+    "created_at": "2026-10-26T01:00:00",
+    "items": [
+      {
+        "sku": "WT-AW-S10",
+        "name": "Apple Watch Series 10 GPS 42mm",
+        "qty": 1,
+        "unit_price": 10490000,
+        "category": "watch"
+      }
+    ],
+    "subtotal": 10490000,
+    "shipping_fee": 0,
+    "total": 10490000,
+    "payment_method": "VNPay",
+    "shipping_address": "38 đường số 15, TP. Hồ Chí Minh",
+    "carrier": "GHTK",
+    "tracking_no": "GH9426850694",
+    "delivered_at": "2026-10-30T01:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-26T03:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-27T01:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-10-27T21:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-30T01:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10063",
+    "customer_id": "C010",
+    "status": "delivered",
+    "created_at": "2026-10-30T18:00:00",
+    "items": [
+      {
+        "sku": "LT-AS-VIVO15",
+        "name": "ASUS Vivobook 15 OLED",
+        "qty": 2,
+        "unit_price": 15990000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 31980000,
+    "shipping_fee": 0,
+    "total": 31980000,
+    "payment_method": "Momo",
+    "shipping_address": "295 đường số 10, Cần Thơ",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI2268006448",
+    "delivered_at": "2026-11-03T18:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-30T20:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-31T18:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-11-01T14:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-03T18:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10064",
+    "customer_id": "C001",
+    "status": "pending",
+    "created_at": "2026-10-16T10:00:00",
+    "items": [
+      {
+        "sku": "TB-IPAD-A16",
+        "name": "iPad 11 inch A16 WiFi 128GB",
+        "qty": 1,
+        "unit_price": 9990000,
+        "category": "tablet"
+      },
+      {
+        "sku": "LT-AS-VIVO15",
+        "name": "ASUS Vivobook 15 OLED",
+        "qty": 1,
+        "unit_price": 15990000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 25980000,
+    "shipping_fee": 0,
+    "total": 25980000,
+    "payment_method": "VNPay",
+    "shipping_address": "129 đường số 22, Đà Nẵng",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10065",
+    "customer_id": "C005",
+    "status": "confirmed",
+    "created_at": "2026-10-14T13:00:00",
+    "items": [
+      {
+        "sku": "TB-IPAD-A16",
+        "name": "iPad 11 inch A16 WiFi 128GB",
+        "qty": 2,
+        "unit_price": 9990000,
+        "category": "tablet"
+      }
+    ],
+    "subtotal": 19980000,
+    "shipping_fee": 0,
+    "total": 19980000,
+    "payment_method": "COD",
+    "shipping_address": "297 đường số 12, TP. Hồ Chí Minh",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10066",
+    "customer_id": "C005",
+    "status": "confirmed",
+    "created_at": "2026-11-05T23:00:00",
+    "items": [
+      {
+        "sku": "LT-MBA-M3",
+        "name": "MacBook Air 13 M3 16GB/256GB",
+        "qty": 1,
+        "unit_price": 27490000,
+        "category": "laptop"
+      },
+      {
+        "sku": "LT-DL-XPS13",
+        "name": "Dell XPS 13 9350",
+        "qty": 1,
+        "unit_price": 38990000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 66480000,
+    "shipping_fee": 0,
+    "total": 66480000,
+    "payment_method": "Momo",
+    "shipping_address": "85 đường số 9, TP. Hồ Chí Minh",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10067",
+    "customer_id": "C016",
+    "status": "delivered",
+    "created_at": "2026-11-03T06:00:00",
+    "items": [
+      {
+        "sku": "PH-SS-S25",
+        "name": "Samsung Galaxy S25 256GB",
+        "qty": 1,
+        "unit_price": 21490000,
+        "category": "phone"
+      },
+      {
+        "sku": "PH-XM-14T",
+        "name": "Xiaomi 14T 256GB",
+        "qty": 2,
+        "unit_price": 12990000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 47470000,
+    "shipping_fee": 0,
+    "total": 47470000,
+    "payment_method": "Momo",
+    "shipping_address": "47 đường số 26, TP. Hồ Chí Minh",
+    "carrier": "GHTK",
+    "tracking_no": "GH5354747485",
+    "delivered_at": "2026-11-07T06:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-03T08:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-04T06:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-11-05T02:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-07T06:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10068",
+    "customer_id": "C012",
+    "status": "delivered",
+    "created_at": "2026-10-17T21:00:00",
+    "items": [
+      {
+        "sku": "PH-SS-A56",
+        "name": "Samsung Galaxy A56 5G",
+        "qty": 1,
+        "unit_price": 9490000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 9490000,
+    "shipping_fee": 0,
+    "total": 9490000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "13 đường số 20, Hải Phòng",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI3620283102",
+    "delivered_at": "2026-10-21T21:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-17T23:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-18T21:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-10-19T17:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-21T21:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": "refunded"
+  },
+  {
+    "order_id": "DH10069",
+    "customer_id": "C015",
+    "status": "delivered",
+    "created_at": "2026-10-13T20:00:00",
+    "items": [
+      {
+        "sku": "PH-XM-14T",
+        "name": "Xiaomi 14T 256GB",
+        "qty": 1,
+        "unit_price": 12990000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 12990000,
+    "shipping_fee": 0,
+    "total": 12990000,
+    "payment_method": "COD",
+    "shipping_address": "156 đường số 16, TP. Hồ Chí Minh",
+    "carrier": "GHN",
+    "tracking_no": "GH1417436465",
+    "delivered_at": "2026-10-17T20:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-13T22:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-14T20:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-10-15T16:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-17T20:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10070",
+    "customer_id": "C015",
+    "status": "delivered",
+    "created_at": "2026-10-12T10:00:00",
+    "items": [
+      {
+        "sku": "AU-JBL-FLIP6",
+        "name": "Loa JBL Flip 6",
+        "qty": 2,
+        "unit_price": 2590000,
+        "category": "audio"
+      },
+      {
+        "sku": "AC-LOGI-MX3S",
+        "name": "Chuột Logitech MX Master 3S",
+        "qty": 1,
+        "unit_price": 2290000,
+        "category": "accessory"
+      },
+      {
+        "sku": "PH-XM-14T",
+        "name": "Xiaomi 14T 256GB",
+        "qty": 2,
+        "unit_price": 12990000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 33450000,
+    "shipping_fee": 0,
+    "total": 33450000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "144 đường số 2, TP. Hồ Chí Minh",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI2591414076",
+    "delivered_at": "2026-10-15T10:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-12T12:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-13T10:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-10-14T06:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-15T10:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10071",
+    "customer_id": "C008",
+    "status": "delivered",
+    "created_at": "2026-11-17T12:00:00",
+    "items": [
+      {
+        "sku": "AC-ANK-PB10",
+        "name": "Pin dự phòng Anker 10000mAh",
+        "qty": 1,
+        "unit_price": 590000,
+        "category": "accessory"
+      }
+    ],
+    "subtotal": 590000,
+    "shipping_fee": 30000,
+    "total": 620000,
+    "payment_method": "COD",
+    "shipping_address": "204 đường số 9, TP. Hồ Chí Minh",
+    "carrier": "GHN",
+    "tracking_no": "GH5158416864",
+    "delivered_at": "2026-11-20T12:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-17T14:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-18T12:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-11-19T08:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-20T12:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": "refunded"
+  },
+  {
+    "order_id": "DH10072",
+    "customer_id": "C007",
+    "status": "pending",
+    "created_at": "2026-11-20T23:00:00",
+    "items": [
+      {
+        "sku": "PH-XM-14T",
+        "name": "Xiaomi 14T 256GB",
+        "qty": 1,
+        "unit_price": 12990000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 12990000,
+    "shipping_fee": 0,
+    "total": 12990000,
+    "payment_method": "COD",
+    "shipping_address": "284 đường số 7, Đà Nẵng",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10073",
+    "customer_id": "C019",
+    "status": "delivered",
+    "created_at": "2026-11-09T23:00:00",
+    "items": [
+      {
+        "sku": "AC-CASE-IP16",
+        "name": "Ốp lưng silicon iPhone 16",
+        "qty": 1,
+        "unit_price": 1190000,
+        "category": "accessory"
+      }
+    ],
+    "subtotal": 1190000,
+    "shipping_fee": 0,
+    "total": 1190000,
+    "payment_method": "Momo",
+    "shipping_address": "75 đường số 5, Hà Nội",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI1749459431",
+    "delivered_at": "2026-11-13T23:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-10T01:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-10T23:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-11-11T19:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-13T23:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10074",
+    "customer_id": "C005",
+    "status": "pending",
+    "created_at": "2026-11-02T02:00:00",
+    "items": [
+      {
+        "sku": "TB-SS-TABS10",
+        "name": "Samsung Galaxy Tab S10 FE",
+        "qty": 1,
+        "unit_price": 12490000,
+        "category": "tablet"
+      },
+      {
+        "sku": "PH-IP16-128",
+        "name": "iPhone 16 128GB",
+        "qty": 1,
+        "unit_price": 19990000,
+        "category": "phone"
+      },
+      {
+        "sku": "LT-MBA-M3",
+        "name": "MacBook Air 13 M3 16GB/256GB",
+        "qty": 1,
+        "unit_price": 27490000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 59970000,
+    "shipping_fee": 0,
+    "total": 59970000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "270 đường số 4, TP. Hồ Chí Minh",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10075",
+    "customer_id": "C003",
+    "status": "cancelled",
+    "created_at": "2026-10-26T22:00:00",
+    "items": [
+      {
+        "sku": "AC-LOGI-MX3S",
+        "name": "Chuột Logitech MX Master 3S",
+        "qty": 1,
+        "unit_price": 2290000,
+        "category": "accessory"
+      },
+      {
+        "sku": "PH-SS-A56",
+        "name": "Samsung Galaxy A56 5G",
+        "qty": 1,
+        "unit_price": 9490000,
+        "category": "phone"
+      },
+      {
+        "sku": "WT-AW-S10",
+        "name": "Apple Watch Series 10 GPS 42mm",
+        "qty": 1,
+        "unit_price": 10490000,
+        "category": "watch"
+      }
+    ],
+    "subtotal": 22270000,
+    "shipping_fee": 0,
+    "total": 22270000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "16 đường số 2, Đà Nẵng",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10076",
+    "customer_id": "C016",
+    "status": "delivered",
+    "created_at": "2026-10-27T12:00:00",
+    "items": [
+      {
+        "sku": "WT-XM-B9",
+        "name": "Xiaomi Smart Band 9",
+        "qty": 2,
+        "unit_price": 890000,
+        "category": "watch"
+      }
+    ],
+    "subtotal": 1780000,
+    "shipping_fee": 0,
+    "total": 1780000,
+    "payment_method": "COD",
+    "shipping_address": "42 đường số 11, TP. Hồ Chí Minh",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI1637088959",
+    "delivered_at": "2026-10-29T12:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-27T14:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-28T12:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-10-29T08:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-29T12:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10077",
+    "customer_id": "C019",
+    "status": "delivered",
+    "created_at": "2026-10-30T14:00:00",
+    "items": [
+      {
+        "sku": "TB-IPAD-A16",
+        "name": "iPad 11 inch A16 WiFi 128GB",
+        "qty": 2,
+        "unit_price": 9990000,
+        "category": "tablet"
+      },
+      {
+        "sku": "WT-AW-S10",
+        "name": "Apple Watch Series 10 GPS 42mm",
+        "qty": 1,
+        "unit_price": 10490000,
+        "category": "watch"
+      },
+      {
+        "sku": "AC-ANK-65W",
+        "name": "Sạc nhanh Anker 65W GaN",
+        "qty": 1,
+        "unit_price": 790000,
+        "category": "accessory"
+      }
+    ],
+    "subtotal": 31260000,
+    "shipping_fee": 0,
+    "total": 31260000,
+    "payment_method": "VNPay",
+    "shipping_address": "221 đường số 15, Hà Nội",
+    "carrier": "GHN",
+    "tracking_no": "GH7072283057",
+    "delivered_at": "2026-11-02T14:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-30T16:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-31T14:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-11-01T10:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-02T14:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10078",
+    "customer_id": "C004",
+    "status": "delivered",
+    "created_at": "2026-10-27T23:00:00",
+    "items": [
+      {
+        "sku": "AU-APP-PRO2",
+        "name": "AirPods Pro 2 USB-C",
+        "qty": 1,
+        "unit_price": 5990000,
+        "category": "audio"
+      }
+    ],
+    "subtotal": 5990000,
+    "shipping_fee": 0,
+    "total": 5990000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "35 đường số 3, Hải Phòng",
+    "carrier": "GHN",
+    "tracking_no": "GH5695387521",
+    "delivered_at": "2026-10-29T23:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-28T01:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-28T23:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-10-29T19:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-29T23:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10079",
+    "customer_id": "C012",
+    "status": "shipping",
+    "created_at": "2026-10-20T08:00:00",
+    "items": [
+      {
+        "sku": "AC-ANK-PB10",
+        "name": "Pin dự phòng Anker 10000mAh",
+        "qty": 1,
+        "unit_price": 590000,
+        "category": "accessory"
+      },
+      {
+        "sku": "TB-SS-TABS10",
+        "name": "Samsung Galaxy Tab S10 FE",
+        "qty": 2,
+        "unit_price": 12490000,
+        "category": "tablet"
+      },
+      {
+        "sku": "GC-TZ-500K",
+        "name": "Thẻ quà tặng TechZone 500.000đ",
+        "qty": 1,
+        "unit_price": 500000,
+        "category": "gift_card"
+      }
+    ],
+    "subtotal": 26070000,
+    "shipping_fee": 0,
+    "total": 26070000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "27 đường số 10, Hải Phòng",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI6636925105",
+    "delivered_at": null,
+    "estimated_delivery": "2026-11-25",
+    "tracking_events": [
+      {
+        "time": "2026-10-20T10:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-21T08:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-10-22T04:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10080",
+    "customer_id": "C007",
+    "status": "shipping",
+    "created_at": "2026-10-12T18:00:00",
+    "items": [
+      {
+        "sku": "PH-SS-A56",
+        "name": "Samsung Galaxy A56 5G",
+        "qty": 1,
+        "unit_price": 9490000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 9490000,
+    "shipping_fee": 0,
+    "total": 9490000,
+    "payment_method": "Momo",
+    "shipping_address": "59 đường số 25, Đà Nẵng",
+    "carrier": "GHTK",
+    "tracking_no": "GH3465740756",
+    "delivered_at": null,
+    "estimated_delivery": "2026-11-26",
+    "tracking_events": [
+      {
+        "time": "2026-10-12T20:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-13T18:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-10-14T14:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10081",
+    "customer_id": "C020",
+    "status": "pending",
+    "created_at": "2026-10-16T12:00:00",
+    "items": [
+      {
+        "sku": "PH-IP16-128",
+        "name": "iPhone 16 128GB",
+        "qty": 1,
+        "unit_price": 19990000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 19990000,
+    "shipping_fee": 0,
+    "total": 19990000,
+    "payment_method": "Momo",
+    "shipping_address": "159 đường số 30, TP. Hồ Chí Minh",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10082",
+    "customer_id": "C011",
+    "status": "delivered",
+    "created_at": "2026-11-24T04:00:00",
+    "items": [
+      {
+        "sku": "AC-LOGI-MX3S",
+        "name": "Chuột Logitech MX Master 3S",
+        "qty": 2,
+        "unit_price": 2290000,
+        "category": "accessory"
+      }
+    ],
+    "subtotal": 4580000,
+    "shipping_fee": 0,
+    "total": 4580000,
+    "payment_method": "COD",
+    "shipping_address": "73 đường số 24, TP. Hồ Chí Minh",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI5173893550",
+    "delivered_at": "2026-11-24T06:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-24T06:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-25T04:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-11-26T00:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-24T06:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10083",
+    "customer_id": "C007",
+    "status": "delivered",
+    "created_at": "2026-10-28T19:00:00",
+    "items": [
+      {
+        "sku": "LT-MBA-M3",
+        "name": "MacBook Air 13 M3 16GB/256GB",
+        "qty": 1,
+        "unit_price": 27490000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 27490000,
+    "shipping_fee": 0,
+    "total": 27490000,
+    "payment_method": "Momo",
+    "shipping_address": "167 đường số 25, Đà Nẵng",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI3560761628",
+    "delivered_at": "2026-10-30T19:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-28T21:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-29T19:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-10-30T15:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-30T19:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10084",
+    "customer_id": "C020",
+    "status": "pending",
+    "created_at": "2026-10-12T07:00:00",
+    "items": [
+      {
+        "sku": "WT-AW-S10",
+        "name": "Apple Watch Series 10 GPS 42mm",
+        "qty": 2,
+        "unit_price": 10490000,
+        "category": "watch"
+      }
+    ],
+    "subtotal": 20980000,
+    "shipping_fee": 0,
+    "total": 20980000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "227 đường số 14, TP. Hồ Chí Minh",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10085",
+    "customer_id": "C009",
+    "status": "delivered",
+    "created_at": "2026-10-23T06:00:00",
+    "items": [
+      {
+        "sku": "AU-JBL-FLIP6",
+        "name": "Loa JBL Flip 6",
+        "qty": 1,
+        "unit_price": 2590000,
+        "category": "audio"
+      }
+    ],
+    "subtotal": 2590000,
+    "shipping_fee": 0,
+    "total": 2590000,
+    "payment_method": "Momo",
+    "shipping_address": "250 đường số 17, Đà Nẵng",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI2324651201",
+    "delivered_at": "2026-10-25T06:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-23T08:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-24T06:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-10-25T02:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-25T06:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10086",
+    "customer_id": "C020",
+    "status": "pending",
+    "created_at": "2026-11-24T03:00:00",
+    "items": [
+      {
+        "sku": "LT-DL-XPS13",
+        "name": "Dell XPS 13 9350",
+        "qty": 1,
+        "unit_price": 38990000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 38990000,
+    "shipping_fee": 0,
+    "total": 38990000,
+    "payment_method": "Momo",
+    "shipping_address": "149 đường số 11, TP. Hồ Chí Minh",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10087",
+    "customer_id": "C004",
+    "status": "pending",
+    "created_at": "2026-10-23T10:00:00",
+    "items": [
+      {
+        "sku": "LT-MBA-M3",
+        "name": "MacBook Air 13 M3 16GB/256GB",
+        "qty": 2,
+        "unit_price": 27490000,
+        "category": "laptop"
+      },
+      {
+        "sku": "PH-XM-14T",
+        "name": "Xiaomi 14T 256GB",
+        "qty": 1,
+        "unit_price": 12990000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 67970000,
+    "shipping_fee": 0,
+    "total": 67970000,
+    "payment_method": "Momo",
+    "shipping_address": "37 đường số 13, Hải Phòng",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10088",
+    "customer_id": "C002",
+    "status": "delivered",
+    "created_at": "2026-11-22T19:00:00",
+    "items": [
+      {
+        "sku": "TB-SS-TABS10",
+        "name": "Samsung Galaxy Tab S10 FE",
+        "qty": 2,
+        "unit_price": 12490000,
+        "category": "tablet"
+      }
+    ],
+    "subtotal": 24980000,
+    "shipping_fee": 0,
+    "total": 24980000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "214 đường số 10, Hải Phòng",
+    "carrier": "GHN",
+    "tracking_no": "GH2739600515",
+    "delivered_at": "2026-11-24T06:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-22T21:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-23T19:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-11-24T15:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-24T06:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10089",
+    "customer_id": "C020",
+    "status": "cancelled",
+    "created_at": "2026-10-10T22:00:00",
+    "items": [
+      {
+        "sku": "AU-JBL-FLIP6",
+        "name": "Loa JBL Flip 6",
+        "qty": 1,
+        "unit_price": 2590000,
+        "category": "audio"
+      }
+    ],
+    "subtotal": 2590000,
+    "shipping_fee": 0,
+    "total": 2590000,
+    "payment_method": "VNPay",
+    "shipping_address": "224 đường số 19, TP. Hồ Chí Minh",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10090",
+    "customer_id": "C013",
+    "status": "confirmed",
+    "created_at": "2026-10-30T00:00:00",
+    "items": [
+      {
+        "sku": "LT-AS-VIVO15",
+        "name": "ASUS Vivobook 15 OLED",
+        "qty": 1,
+        "unit_price": 15990000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 15990000,
+    "shipping_fee": 0,
+    "total": 15990000,
+    "payment_method": "VNPay",
+    "shipping_address": "40 đường số 17, Cần Thơ",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10091",
+    "customer_id": "C004",
+    "status": "delivered",
+    "created_at": "2026-11-01T22:00:00",
+    "items": [
+      {
+        "sku": "LT-AS-VIVO15",
+        "name": "ASUS Vivobook 15 OLED",
+        "qty": 1,
+        "unit_price": 15990000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 15990000,
+    "shipping_fee": 0,
+    "total": 15990000,
+    "payment_method": "VNPay",
+    "shipping_address": "132 đường số 7, Hải Phòng",
+    "carrier": "GHN",
+    "tracking_no": "GH3587283948",
+    "delivered_at": "2026-11-05T22:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-02T00:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-02T22:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-11-03T18:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-11-05T22:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": "refunded"
+  },
+  {
+    "order_id": "DH10092",
+    "customer_id": "C016",
+    "status": "cancelled",
+    "created_at": "2026-10-18T15:00:00",
+    "items": [
+      {
+        "sku": "GC-TZ-500K",
+        "name": "Thẻ quà tặng TechZone 500.000đ",
+        "qty": 1,
+        "unit_price": 500000,
+        "category": "gift_card"
+      },
+      {
+        "sku": "AC-LOGI-MX3S",
+        "name": "Chuột Logitech MX Master 3S",
+        "qty": 1,
+        "unit_price": 2290000,
+        "category": "accessory"
+      }
+    ],
+    "subtotal": 2790000,
+    "shipping_fee": 0,
+    "total": 2790000,
+    "payment_method": "VNPay",
+    "shipping_address": "226 đường số 3, TP. Hồ Chí Minh",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10093",
+    "customer_id": "C016",
+    "status": "cancelled",
+    "created_at": "2026-10-15T00:00:00",
+    "items": [
+      {
+        "sku": "AC-LOGI-MX3S",
+        "name": "Chuột Logitech MX Master 3S",
+        "qty": 1,
+        "unit_price": 2290000,
+        "category": "accessory"
+      }
+    ],
+    "subtotal": 2290000,
+    "shipping_fee": 0,
+    "total": 2290000,
+    "payment_method": "Momo",
+    "shipping_address": "260 đường số 3, TP. Hồ Chí Minh",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10094",
+    "customer_id": "C010",
+    "status": "cancelled",
+    "created_at": "2026-10-27T08:00:00",
+    "items": [
+      {
+        "sku": "AU-APP-PRO2",
+        "name": "AirPods Pro 2 USB-C",
+        "qty": 1,
+        "unit_price": 5990000,
+        "category": "audio"
+      }
+    ],
+    "subtotal": 5990000,
+    "shipping_fee": 0,
+    "total": 5990000,
+    "payment_method": "COD",
+    "shipping_address": "47 đường số 20, Cần Thơ",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10095",
+    "customer_id": "C020",
+    "status": "delivered",
+    "created_at": "2026-10-25T15:00:00",
+    "items": [
+      {
+        "sku": "PH-IP16P-256",
+        "name": "iPhone 16 Pro 256GB",
+        "qty": 1,
+        "unit_price": 28990000,
+        "category": "phone"
+      },
+      {
+        "sku": "WT-AW-S10",
+        "name": "Apple Watch Series 10 GPS 42mm",
+        "qty": 1,
+        "unit_price": 10490000,
+        "category": "watch"
+      },
+      {
+        "sku": "AC-LOGI-MX3S",
+        "name": "Chuột Logitech MX Master 3S",
+        "qty": 2,
+        "unit_price": 2290000,
+        "category": "accessory"
+      }
+    ],
+    "subtotal": 44060000,
+    "shipping_fee": 0,
+    "total": 44060000,
+    "payment_method": "VNPay",
+    "shipping_address": "32 đường số 15, TP. Hồ Chí Minh",
+    "carrier": "GHN",
+    "tracking_no": "GH8891474909",
+    "delivered_at": "2026-10-29T15:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-25T17:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-26T15:00:00",
+        "event": "Đã bàn giao cho GHN"
+      },
+      {
+        "time": "2026-10-27T11:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-29T15:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": "refunded"
+  },
+  {
+    "order_id": "DH10096",
+    "customer_id": "C006",
+    "status": "pending",
+    "created_at": "2026-11-08T11:00:00",
+    "items": [
+      {
+        "sku": "WT-AW-S10",
+        "name": "Apple Watch Series 10 GPS 42mm",
+        "qty": 1,
+        "unit_price": 10490000,
+        "category": "watch"
+      },
+      {
+        "sku": "AC-ANK-65W",
+        "name": "Sạc nhanh Anker 65W GaN",
+        "qty": 1,
+        "unit_price": 790000,
+        "category": "accessory"
+      }
+    ],
+    "subtotal": 11280000,
+    "shipping_fee": 0,
+    "total": 11280000,
+    "payment_method": "Momo",
+    "shipping_address": "145 đường số 13, Đà Nẵng",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10097",
+    "customer_id": "C014",
+    "status": "delivered",
+    "created_at": "2026-10-11T14:00:00",
+    "items": [
+      {
+        "sku": "SW-MS365-1Y",
+        "name": "Microsoft 365 Personal 1 năm",
+        "qty": 1,
+        "unit_price": 1190000,
+        "category": "software"
+      }
+    ],
+    "subtotal": 1190000,
+    "shipping_fee": 0,
+    "total": 1190000,
+    "payment_method": "COD",
+    "shipping_address": "169 đường số 4, TP. Hồ Chí Minh",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI8208584394",
+    "delivered_at": "2026-10-14T14:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-11T16:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-10-12T14:00:00",
+        "event": "Đã bàn giao cho Viettel Post"
+      },
+      {
+        "time": "2026-10-13T10:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      },
+      {
+        "time": "2026-10-14T14:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10098",
+    "customer_id": "C020",
+    "status": "shipping",
+    "created_at": "2026-11-03T07:00:00",
+    "items": [
+      {
+        "sku": "GC-TZ-500K",
+        "name": "Thẻ quà tặng TechZone 500.000đ",
+        "qty": 1,
+        "unit_price": 500000,
+        "category": "gift_card"
+      },
+      {
+        "sku": "PH-XM-14T",
+        "name": "Xiaomi 14T 256GB",
+        "qty": 2,
+        "unit_price": 12990000,
+        "category": "phone"
+      },
+      {
+        "sku": "AU-APP-PRO2",
+        "name": "AirPods Pro 2 USB-C",
+        "qty": 1,
+        "unit_price": 5990000,
+        "category": "audio"
+      }
+    ],
+    "subtotal": 32470000,
+    "shipping_fee": 0,
+    "total": 32470000,
+    "payment_method": "COD",
+    "shipping_address": "159 đường số 18, TP. Hồ Chí Minh",
+    "carrier": "GHTK",
+    "tracking_no": "GH9991312028",
+    "delivered_at": null,
+    "estimated_delivery": "2026-11-27",
+    "tracking_events": [
+      {
+        "time": "2026-11-03T09:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-04T07:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-11-05T03:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10099",
+    "customer_id": "C012",
+    "status": "pending",
+    "created_at": "2026-11-01T00:00:00",
+    "items": [
+      {
+        "sku": "LT-DL-XPS13",
+        "name": "Dell XPS 13 9350",
+        "qty": 1,
+        "unit_price": 38990000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 38990000,
+    "shipping_fee": 0,
+    "total": 38990000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "99 đường số 8, Hải Phòng",
+    "carrier": null,
+    "tracking_no": null,
+    "delivered_at": null,
+    "estimated_delivery": null,
+    "tracking_events": [],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH10100",
+    "customer_id": "C005",
+    "status": "shipping",
+    "created_at": "2026-11-20T00:00:00",
+    "items": [
+      {
+        "sku": "AC-ANK-65W",
+        "name": "Sạc nhanh Anker 65W GaN",
+        "qty": 1,
+        "unit_price": 790000,
+        "category": "accessory"
+      }
+    ],
+    "subtotal": 790000,
+    "shipping_fee": 30000,
+    "total": 820000,
+    "payment_method": "Momo",
+    "shipping_address": "68 đường số 20, TP. Hồ Chí Minh",
+    "carrier": "GHTK",
+    "tracking_no": "GH1662510569",
+    "delivered_at": null,
+    "estimated_delivery": "2026-11-25",
+    "tracking_events": [
+      {
+        "time": "2026-11-20T02:00:00",
+        "event": "Đơn hàng đã được xác nhận"
+      },
+      {
+        "time": "2026-11-21T00:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      },
+      {
+        "time": "2026-11-21T20:00:00",
+        "event": "Đang trung chuyển tại kho phân loại"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH20001",
+    "customer_id": "C001",
+    "status": "delivered",
+    "created_at": "2026-11-19T09:00:00",
+    "items": [
+      {
+        "sku": "AU-APP-PRO2",
+        "name": "AirPods Pro 2 USB-C",
+        "qty": 1,
+        "unit_price": 5990000,
+        "category": "audio"
+      }
+    ],
+    "subtotal": 5990000,
+    "shipping_fee": 0,
+    "total": 5990000,
+    "payment_method": "VNPay",
+    "shipping_address": "12 Lý Thường Kiệt, Đà Nẵng",
+    "carrier": "GHN",
+    "tracking_no": "GH1234567890",
+    "delivered_at": "2026-11-21T09:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-11-21T09:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH20002",
+    "customer_id": "C001",
+    "status": "shipping",
+    "created_at": "2026-11-22T09:00:00",
+    "items": [
+      {
+        "sku": "LT-MBA-M3",
+        "name": "MacBook Air 13 M3 16GB/256GB",
+        "qty": 1,
+        "unit_price": 27490000,
+        "category": "laptop"
+      }
+    ],
+    "subtotal": 27490000,
+    "shipping_fee": 0,
+    "total": 27490000,
+    "payment_method": "Thẻ tín dụng",
+    "shipping_address": "12 Lý Thường Kiệt, Đà Nẵng",
+    "carrier": "GHTK",
+    "tracking_no": "GH9876543210",
+    "delivered_at": null,
+    "estimated_delivery": "2026-11-25",
+    "tracking_events": [
+      {
+        "time": "2026-11-23T09:00:00",
+        "event": "Đã bàn giao cho GHTK"
+      }
+    ],
+    "refund_status": null
+  },
+  {
+    "order_id": "DH20003",
+    "customer_id": "C002",
+    "status": "delivered",
+    "created_at": "2026-10-15T09:00:00",
+    "items": [
+      {
+        "sku": "PH-XM-14T",
+        "name": "Xiaomi 14T 256GB",
+        "qty": 1,
+        "unit_price": 12990000,
+        "category": "phone"
+      }
+    ],
+    "subtotal": 12990000,
+    "shipping_fee": 0,
+    "total": 12990000,
+    "payment_method": "COD",
+    "shipping_address": "88 Trần Phú, Hải Phòng",
+    "carrier": "Viettel Post",
+    "tracking_no": "VI5555555555",
+    "delivered_at": "2026-10-17T09:00:00",
+    "estimated_delivery": null,
+    "tracking_events": [
+      {
+        "time": "2026-10-17T09:00:00",
+        "event": "Giao hàng thành công"
+      }
+    ],
+    "refund_status": null
+  }
+]

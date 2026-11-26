@@ -1,0 +1,432 @@
+[
+  {
+    "sku": "PH-IP16-128",
+    "name": "iPhone 16 128GB",
+    "category": "phone",
+    "brand": "Apple",
+    "price": 19990000,
+    "specs": {
+      "screen": "6.1 inch OLED",
+      "chip": "A18",
+      "ram": "8GB",
+      "storage": "128GB",
+      "battery": "3561mAh"
+    },
+    "warranty_months": 12,
+    "stock": {
+      "Hà Nội": 20,
+      "TP. Hồ Chí Minh": 0,
+      "Đà Nẵng": 0
+    },
+    "description": "iPhone 16 128GB chính hãng Apple, bảo hành 12 tháng tại TechZone."
+  },
+  {
+    "sku": "PH-IP16P-256",
+    "name": "iPhone 16 Pro 256GB",
+    "category": "phone",
+    "brand": "Apple",
+    "price": 28990000,
+    "specs": {
+      "screen": "6.3 inch OLED 120Hz",
+      "chip": "A18 Pro",
+      "ram": "8GB",
+      "storage": "256GB",
+      "battery": "3582mAh"
+    },
+    "warranty_months": 12,
+    "stock": {
+      "Hà Nội": 20,
+      "TP. Hồ Chí Minh": 2,
+      "Đà Nẵng": 0
+    },
+    "description": "iPhone 16 Pro 256GB chính hãng Apple, bảo hành 12 tháng tại TechZone."
+  },
+  {
+    "sku": "PH-SS-S25",
+    "name": "Samsung Galaxy S25 256GB",
+    "category": "phone",
+    "brand": "Samsung",
+    "price": 21490000,
+    "specs": {
+      "screen": "6.2 inch AMOLED 120Hz",
+      "chip": "Snapdragon 8 Elite",
+      "ram": "12GB",
+      "storage": "256GB",
+      "battery": "4000mAh"
+    },
+    "warranty_months": 12,
+    "stock": {
+      "Hà Nội": 0,
+      "TP. Hồ Chí Minh": 0,
+      "Đà Nẵng": 20
+    },
+    "description": "Samsung Galaxy S25 256GB chính hãng Samsung, bảo hành 12 tháng tại TechZone."
+  },
+  {
+    "sku": "PH-SS-A56",
+    "name": "Samsung Galaxy A56 5G",
+    "category": "phone",
+    "brand": "Samsung",
+    "price": 9490000,
+    "specs": {
+      "screen": "6.7 inch AMOLED",
+      "chip": "Exynos 1580",
+      "ram": "8GB",
+      "storage": "128GB",
+      "battery": "5000mAh"
+    },
+    "warranty_months": 12,
+    "stock": {
+      "Hà Nội": 0,
+      "TP. Hồ Chí Minh": 20,
+      "Đà Nẵng": 20
+    },
+    "description": "Samsung Galaxy A56 5G chính hãng Samsung, bảo hành 12 tháng tại TechZone."
+  },
+  {
+    "sku": "PH-XM-14T",
+    "name": "Xiaomi 14T 256GB",
+    "category": "phone",
+    "brand": "Xiaomi",
+    "price": 12990000,
+    "specs": {
+      "screen": "6.67 inch AMOLED 144Hz",
+      "chip": "Dimensity 8300 Ultra",
+      "ram": "12GB",
+      "storage": "256GB",
+      "battery": "5000mAh"
+    },
+    "warranty_months": 18,
+    "stock": {
+      "Hà Nội": 10,
+      "TP. Hồ Chí Minh": 0,
+      "Đà Nẵng": 10
+    },
+    "description": "Xiaomi 14T 256GB chính hãng Xiaomi, bảo hành 18 tháng tại TechZone."
+  },
+  {
+    "sku": "LT-MBA-M3",
+    "name": "MacBook Air 13 M3 16GB/256GB",
+    "category": "laptop",
+    "brand": "Apple",
+    "price": 27490000,
+    "specs": {
+      "screen": "13.6 inch Liquid Retina",
+      "chip": "Apple M3",
+      "ram": "16GB",
+      "storage": "256GB SSD",
+      "weight": "1.24kg"
+    },
+    "warranty_months": 12,
+    "stock": {
+      "Hà Nội": 5,
+      "TP. Hồ Chí Minh": 0,
+      "Đà Nẵng": 0
+    },
+    "description": "MacBook Air 13 M3 16GB/256GB chính hãng Apple, bảo hành 12 tháng tại TechZone."
+  },
+  {
+    "sku": "LT-DL-XPS13",
+    "name": "Dell XPS 13 9350",
+    "category": "laptop",
+    "brand": "Dell",
+    "price": 38990000,
+    "specs": {
+      "screen": "13.4 inch OLED",
+      "cpu": "Intel Core Ultra 7 258V",
+      "ram": "32GB",
+      "storage": "1TB SSD",
+      "weight": "1.19kg"
+    },
+    "warranty_months": 24,
+    "stock": {
+      "Hà Nội": 0,
+      "TP. Hồ Chí Minh": 0,
+      "Đà Nẵng": 0
+    },
+    "description": "Dell XPS 13 9350 chính hãng Dell, bảo hành 24 tháng tại TechZone."
+  },
+  {
+    "sku": "LT-AS-VIVO15",
+    "name": "ASUS Vivobook 15 OLED",
+    "category": "laptop",
+    "brand": "ASUS",
+    "price": 15990000,
+    "specs": {
+      "screen": "15.6 inch OLED",
+      "cpu": "Intel Core i5-13500H",
+      "ram": "16GB",
+      "storage": "512GB SSD",
+      "weight": "1.7kg"
+    },
+    "warranty_months": 24,
+    "stock": {
+      "Hà Nội": 10,
+      "TP. Hồ Chí Minh": 10,
+      "Đà Nẵng": 0
+    },
+    "description": "ASUS Vivobook 15 OLED chính hãng ASUS, bảo hành 24 tháng tại TechZone."
+  },
+  {
+    "sku": "LT-LN-LOQ",
+    "name": "Lenovo LOQ 15 Gaming RTX 4060",
+    "category": "laptop",
+    "brand": "Lenovo",
+    "price": 26490000,
+    "specs": {
+      "screen": "15.6 inch 144Hz",
+      "cpu": "Intel Core i7-13650HX",
+      "gpu": "RTX 4060 8GB",
+      "ram": "16GB",
+      "storage": "512GB SSD"
+    },
+    "warranty_months": 24,
+    "stock": {
+      "Hà Nội": 10,
+      "TP. Hồ Chí Minh": 0,
+      "Đà Nẵng": 20
+    },
+    "description": "Lenovo LOQ 15 Gaming RTX 4060 chính hãng Lenovo, bảo hành 24 tháng tại TechZone."
+  },
+  {
+    "sku": "TB-IPAD-A16",
+    "name": "iPad 11 inch A16 WiFi 128GB",
+    "category": "tablet",
+    "brand": "Apple",
+    "price": 9990000,
+    "specs": {
+      "screen": "11 inch Liquid Retina",
+      "chip": "A16",
+      "storage": "128GB"
+    },
+    "warranty_months": 12,
+    "stock": {
+      "Hà Nội": 20,
+      "TP. Hồ Chí Minh": 20,
+      "Đà Nẵng": 10
+    },
+    "description": "iPad 11 inch A16 WiFi 128GB chính hãng Apple, bảo hành 12 tháng tại TechZone."
+  },
+  {
+    "sku": "TB-SS-TABS10",
+    "name": "Samsung Galaxy Tab S10 FE",
+    "category": "tablet",
+    "brand": "Samsung",
+    "price": 12490000,
+    "specs": {
+      "screen": "10.9 inch",
+      "chip": "Exynos 1580",
+      "ram": "8GB",
+      "storage": "128GB",
+      "pen": "S Pen included"
+    },
+    "warranty_months": 12,
+    "stock": {
+      "Hà Nội": 5,
+      "TP. Hồ Chí Minh": 0,
+      "Đà Nẵng": 5
+    },
+    "description": "Samsung Galaxy Tab S10 FE chính hãng Samsung, bảo hành 12 tháng tại TechZone."
+  },
+  {
+    "sku": "AU-APP-PRO2",
+    "name": "AirPods Pro 2 USB-C",
+    "category": "audio",
+    "brand": "Apple",
+    "price": 5990000,
+    "specs": {
+      "anc": "yes",
+      "battery": "6h (30h with case)",
+      "port": "USB-C"
+    },
+    "warranty_months": 12,
+    "stock": {
+      "Hà Nội": 10,
+      "TP. Hồ Chí Minh": 2,
+      "Đà Nẵng": 0
+    },
+    "description": "AirPods Pro 2 USB-C chính hãng Apple, bảo hành 12 tháng tại TechZone."
+  },
+  {
+    "sku": "AU-SONY-XM5",
+    "name": "Sony WH-1000XM5",
+    "category": "audio",
+    "brand": "Sony",
+    "price": 7490000,
+    "specs": {
+      "anc": "yes",
+      "battery": "30h",
+      "type": "over-ear"
+    },
+    "warranty_months": 12,
+    "stock": {
+      "Hà Nội": 0,
+      "TP. Hồ Chí Minh": 20,
+      "Đà Nẵng": 5
+    },
+    "description": "Sony WH-1000XM5 chính hãng Sony, bảo hành 12 tháng tại TechZone."
+  },
+  {
+    "sku": "AU-JBL-FLIP6",
+    "name": "Loa JBL Flip 6",
+    "category": "audio",
+    "brand": "JBL",
+    "price": 2590000,
+    "specs": {
+      "waterproof": "IP67",
+      "battery": "12h",
+      "power": "30W"
+    },
+    "warranty_months": 12,
+    "stock": {
+      "Hà Nội": 2,
+      "TP. Hồ Chí Minh": 2,
+      "Đà Nẵng": 0
+    },
+    "description": "Loa JBL Flip 6 chính hãng JBL, bảo hành 12 tháng tại TechZone."
+  },
+  {
+    "sku": "WT-AW-S10",
+    "name": "Apple Watch Series 10 GPS 42mm",
+    "category": "watch",
+    "brand": "Apple",
+    "price": 10490000,
+    "specs": {
+      "screen": "LTPO3 OLED",
+      "battery": "18h",
+      "waterproof": "WR50"
+    },
+    "warranty_months": 12,
+    "stock": {
+      "Hà Nội": 0,
+      "TP. Hồ Chí Minh": 2,
+      "Đà Nẵng": 0
+    },
+    "description": "Apple Watch Series 10 GPS 42mm chính hãng Apple, bảo hành 12 tháng tại TechZone."
+  },
+  {
+    "sku": "WT-XM-B9",
+    "name": "Xiaomi Smart Band 9",
+    "category": "watch",
+    "brand": "Xiaomi",
+    "price": 890000,
+    "specs": {
+      "screen": "1.62 inch AMOLED",
+      "battery": "21 days"
+    },
+    "warranty_months": 12,
+    "stock": {
+      "Hà Nội": 0,
+      "TP. Hồ Chí Minh": 5,
+      "Đà Nẵng": 0
+    },
+    "description": "Xiaomi Smart Band 9 chính hãng Xiaomi, bảo hành 12 tháng tại TechZone."
+  },
+  {
+    "sku": "AC-ANK-65W",
+    "name": "Sạc nhanh Anker 65W GaN",
+    "category": "accessory",
+    "brand": "Anker",
+    "price": 790000,
+    "specs": {
+      "ports": "2 USB-C + 1 USB-A",
+      "power": "65W"
+    },
+    "warranty_months": 18,
+    "stock": {
+      "Hà Nội": 2,
+      "TP. Hồ Chí Minh": 2,
+      "Đà Nẵng": 10
+    },
+    "description": "Sạc nhanh Anker 65W GaN chính hãng Anker, bảo hành 18 tháng tại TechZone."
+  },
+  {
+    "sku": "AC-ANK-PB10",
+    "name": "Pin dự phòng Anker 10000mAh",
+    "category": "accessory",
+    "brand": "Anker",
+    "price": 590000,
+    "specs": {
+      "capacity": "10000mAh",
+      "output": "22.5W"
+    },
+    "warranty_months": 18,
+    "stock": {
+      "Hà Nội": 2,
+      "TP. Hồ Chí Minh": 0,
+      "Đà Nẵng": 20
+    },
+    "description": "Pin dự phòng Anker 10000mAh chính hãng Anker, bảo hành 18 tháng tại TechZone."
+  },
+  {
+    "sku": "AC-LOGI-MX3S",
+    "name": "Chuột Logitech MX Master 3S",
+    "category": "accessory",
+    "brand": "Logitech",
+    "price": 2290000,
+    "specs": {
+      "connectivity": "Bluetooth / Bolt",
+      "dpi": "8000"
+    },
+    "warranty_months": 12,
+    "stock": {
+      "Hà Nội": 5,
+      "TP. Hồ Chí Minh": 10,
+      "Đà Nẵng": 0
+    },
+    "description": "Chuột Logitech MX Master 3S chính hãng Logitech, bảo hành 12 tháng tại TechZone."
+  },
+  {
+    "sku": "AC-CASE-IP16",
+    "name": "Ốp lưng silicon iPhone 16",
+    "category": "accessory",
+    "brand": "Apple",
+    "price": 1190000,
+    "specs": {
+      "material": "silicone",
+      "magsafe": "yes"
+    },
+    "warranty_months": 0,
+    "stock": {
+      "Hà Nội": 5,
+      "TP. Hồ Chí Minh": 0,
+      "Đà Nẵng": 10
+    },
+    "description": "Ốp lưng silicon iPhone 16 chính hãng Apple."
+  },
+  {
+    "sku": "SW-MS365-1Y",
+    "name": "Microsoft 365 Personal 1 năm",
+    "category": "software",
+    "brand": "Microsoft",
+    "price": 1190000,
+    "specs": {
+      "type": "digital license",
+      "devices": "5"
+    },
+    "warranty_months": 0,
+    "stock": {
+      "Hà Nội": 2,
+      "TP. Hồ Chí Minh": 20,
+      "Đà Nẵng": 10
+    },
+    "description": "Microsoft 365 Personal 1 năm chính hãng Microsoft."
+  },
+  {
+    "sku": "GC-TZ-500K",
+    "name": "Thẻ quà tặng TechZone 500.000đ",
+    "category": "gift_card",
+    "brand": "TechZone",
+    "price": 500000,
+    "specs": {
+      "type": "digital"
+    },
+    "warranty_months": 0,
+    "stock": {
+      "Hà Nội": 2,
+      "TP. Hồ Chí Minh": 10,
+      "Đà Nẵng": 0
+    },
+    "description": "Thẻ quà tặng TechZone 500.000đ chính hãng TechZone."
+  }
+]
