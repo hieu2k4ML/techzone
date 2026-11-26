@@ -11,6 +11,7 @@ from app.auth import current_staff, hash_password, require_admin
 from app.channels import telegram
 from app.config import get_settings
 from app.data_store import get_store
+from app.events import conversation_changed
 from app.graph import append_message, get_graph
 from app.persistence import get_persistence
 from app.schemas import (Analytics, Conversation, ConversationSummary, CustomerOut, Order, OrderCreate, OrderStatusUpdate,
@@ -110,6 +111,7 @@ def get_conversation(user_id: str):
 def _set_mode(user_id: str, mode: str, assigned_to: str | None) -> None:
     if not get_persistence().conversations.set_mode(user_id, mode, assigned_to):
         raise HTTPException(404, "Chưa có hội thoại với khách này")
+    conversation_changed(user_id)  # khung chat của khách đổi trạng thái "nhân viên đang hỗ trợ" ngay
 
 
 @router.post("/conversations/{user_id}/takeover", response_model=Conversation)

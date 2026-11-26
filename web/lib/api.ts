@@ -144,6 +144,99 @@ async function request<T>(path: string, init?: RequestInit & { auth?: boolean; a
   return res.json() as Promise<T>;
 }
 
+// ------------------------------------------------------------------ Server-Sent Events (đọc bằng fetch để gửi được header Authorization)
+export type SseEvent = { event: string; data: Record<string, unknown> };
+
+async function openStream(path: string, init: RequestInit & { as?: Who }): Promise<Response> {
+  const headers: Record<string, string> = { Accept: "text/event-stream" };
+  if (init.body) headers["Content-Type"] = "application/json";
+  if (init.as) {
+    const t = init.as === "customer" ? customerSession.token() : session.token();
+    if (t) headers.Authorization = `Bearer ${t}`;
+  }
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { ...init, headers, cache: "no-store" });
+  } catch (e) {
+    if ((e as Error)?.name === "AbortError") throw e;
+    throw new ApiError(0, `Không kết nối được backend tại ${API_URL}`);
+  }
+  if (!res.ok || !res.body) {
+    let detail = res.statusText;
+    try {
+      const body = await res.json();
+      detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
+    } catch {}
+    if (res.status === 401 && init.as === "customer") customerSession.clear();
+    throw new ApiError(res.status, detail, Number(res.headers.get("Retry-After")) || undefined);
+  }
+  return res;
+}
+
+async function* readEvents(res: Response): AsyncGenerator<SseEvent> {
+  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) return;
+    buf += value.replace(/\r\n/g, "\n");
+    let i: number;
+    while ((i = buf.indexOf("\n\n")) >= 0) {
+      const block = buf.slice(0, i);
+      buf = buf.slice(i + 2);
+      let event = "message";
+      const data: string[] = [];
+      for (const line of block.split("\n")) {
+        if (line.startsWith("event:")) event = line.slice(6).trim();
+        else if (line.startsWith("data:")) data.push(line.slice(5).trimStart());
+      }
+      if (!data.length) continue; // dòng ": ping" giữ kết nối
+      try {
+        yield { event, data: JSON.parse(data.join("\n")) };
+      } catch {}
+    }
+  }
+}
+
+export type ChatStatus = { stage: string; label: string; agent?: string };
+
+// Gửi tin và nhận tiến độ từng bước (status) cho tới kết quả cuối (done) hoặc lỗi
+async function chatStream(path: string, body: unknown, as: Who | undefined, onStatus: (s: ChatStatus) => void): Promise<ChatOut> {
+  const res = await openStream(path, { method: "POST", body: JSON.stringify(body), as });
+  for await (const ev of readEvents(res)) {
+    if (ev.event === "status") onStatus(ev.data as ChatStatus);
+    else if (ev.event === "done") return ev.data as unknown as ChatOut;
+    else if (ev.event === "error") {
+      const d = ev.data as { status?: number; detail?: string; retry_after?: number };
+      throw new ApiError(d.status ?? 500, d.detail ?? "Lỗi xử lý", d.retry_after);
+    }
+  }
+  throw new ApiError(0, "Mất kết nối giữa chừng");
+}
+
+// Nghe sự kiện hội thoại (nhân viên trả lời, tiếp quản...). Tự nối lại khi rớt mạng; trả về hàm huỷ.
+export function listenConversation(who: "guest" | "customer", userId: string, onChange: () => void): () => void {
+  const ctrl = new AbortController();
+  const path = who === "customer" ? "/customer/chat/events" : `/chat/${encodeURIComponent(userId)}/events`;
+  (async () => {
+    let delay = 1000;
+    while (!ctrl.signal.aborted) {
+      try {
+        const res = await openStream(path, { signal: ctrl.signal, as: who === "customer" ? "customer" : undefined });
+        delay = 1000;
+        for await (const ev of readEvents(res)) {
+          if (ev.event === "conversation" || ev.event === "ready") onChange(); // "ready": đồng bộ lại sau khi nối lại
+        }
+      } catch (e) {
+        if (ctrl.signal.aborted || (e instanceof ApiError && e.status === 401)) return;
+      }
+      await new Promise((r) => setTimeout(r, delay));
+      delay = Math.min(delay * 2, 30000);
+    }
+  })();
+  return () => ctrl.abort();
+}
+
 const admin = <T>(path: string, init?: RequestInit) => request<T>(path, { ...init, auth: true });
 const cust = <T>(path: string, init?: RequestInit) => request<T>(path, { ...init, as: "customer" });
 const json = (body: unknown) => JSON.stringify(body);
@@ -151,6 +244,8 @@ const json = (body: unknown) => JSON.stringify(body);
 export const api = {
   // ---- khách
   chat: (user_id: string, text: string) => request<ChatOut>("/chat", { method: "POST", body: json({ user_id, text }) }),
+  chatStream: (user_id: string, text: string, onStatus: (s: ChatStatus) => void) => chatStream("/chat/stream", { user_id, text }, undefined, onStatus),
+  customerChatStream: (text: string, onStatus: (s: ChatStatus) => void) => chatStream("/customer/chat/stream", { text }, "customer", onStatus),
   // Lịch sử hội thoại web (API công khai, chỉ cho user_id dạng web_*)
   messages: (userId: string) => request<Conversation>(`/chat/${encodeURIComponent(userId)}/messages`),
   feedback: (userId: string, turn_id: string, rating: "up" | "down", comment?: string) =>

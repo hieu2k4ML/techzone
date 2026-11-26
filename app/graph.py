@@ -23,6 +23,7 @@ from app import agents
 from app import gemini_llm
 from app.analytics import new_turn_id
 from app.data_store import get_store
+from app.events import conversation_changed
 from app.guardrails import mask_pii
 from app.persistence import get_persistence
 from app.semantic_cache import cacheable_question, get_cache
@@ -83,6 +84,7 @@ def record_conversation(user_id: str, channel: str, graph=None, escalated: bool 
     get_persistence().conversations.touch(
         user_id, channel=channel, customer_id=values.get("customer_id"), last_message=msgs[-1]["content"][:500],
         last_role=msgs[-1]["role"], message_count=len(msgs), escalated=escalated)
+    conversation_changed(user_id)
 
 
 def link_customer(user_id: str, customer_id: str, channel: str, graph=None) -> None:
@@ -140,10 +142,73 @@ def summarize_steps(results: dict) -> list[dict]:
     return steps[:30]
 
 
-def chat(user_id: str, text: str, graph=None, channel: str = "web", customer_id: str | None = None) -> dict:
+# Tên hiển thị và việc đang làm của từng agent (thông báo tiến độ cho khách khi chat dạng stream)
+AGENT_LABELS = {"order": "Agent Tra cứu đơn", "product": "Agent Tư vấn", "tech": "Agent Bảo hành", "refund": "Agent Đổi trả",
+                "rag": "Agent Chính sách", "case": "Agent Xử lý yêu cầu"}
+AGENT_ACTIVITY = {"order": "đang tra cứu đơn hàng", "product": "đang tìm sản phẩm phù hợp", "tech": "đang kiểm tra bảo hành và kỹ thuật",
+                  "refund": "đang kiểm tra điều kiện đổi trả", "rag": "đang tra cứu chính sách", "case": "đang xử lý yêu cầu của anh/chị"}
+
+
+def _agent_status(agent: str) -> dict:
+    return {"stage": "agent", "agent": agent,
+            "label": f"{AGENT_LABELS.get(agent, 'Agent ' + agent)} {AGENT_ACTIVITY.get(agent, 'đang xử lý')}"}
+
+
+class _Progress:
+    """Từ các cập nhật của graph (stream_mode="updates", phát ra khi một node chạy xong) suy ra bước kế tiếp đang chạy."""
+
+    def __init__(self) -> None:
+        self.plan: list[str] = []
+        self.done: set[str] = set()
+
+    def after(self, node: str, upd: dict | None) -> dict | None:
+        upd = upd or {}
+        if node == "cache_lookup":
+            return {"stage": "cache", "label": "Đã có sẵn câu trả lời"} if upd.get("cache_hit") else \
+                {"stage": "router", "label": "Đang phân tích câu hỏi"}
+        if node == "router":
+            return {"stage": "plan", "label": "Supervisor đang lên kế hoạch xử lý"}
+        if node == "supervisor_plan":
+            if upd.get("cache_hit"):
+                return {"stage": "cache", "label": "Đã có sẵn câu trả lời"}
+            self.plan = list(upd.get("plan") or [])
+            return self._next()
+        if node.endswith("_agent"):
+            self.done.add(node.removesuffix("_agent"))
+            return self._next()
+        if node == "supervisor_review":
+            return {"stage": "compose", "label": "Đang hoàn thiện câu trả lời"}
+        if node == "handoff":
+            return {"stage": "handoff", "label": "Đang chuyển cho nhân viên"}
+        return None
+
+    def _next(self) -> dict:
+        for agent in self.plan:
+            if agent not in self.done:
+                return _agent_status(agent)
+        return {"stage": "review", "label": "Supervisor đang kiểm tra câu trả lời"}
+
+
+def _run_graph(graph, inp: dict, config: dict, on_progress) -> dict:
+    if on_progress is None:
+        return graph.invoke(inp, config)
+    progress = _Progress()
+    for chunk in graph.stream(inp, config, stream_mode="updates"):
+        for node, upd in (chunk or {}).items():
+            status = progress.after(node, upd if isinstance(upd, dict) else None)
+            if status:
+                try:
+                    on_progress(status)
+                except Exception:  # báo tiến độ lỗi không được làm hỏng lượt chat
+                    log.exception("on_progress failed")
+    return graph.get_state(config).values
+
+
+def chat(user_id: str, text: str, graph=None, channel: str = "web", customer_id: str | None = None, on_progress=None) -> dict:
     """Xử lý một tin nhắn. thread_id = user_id (web_xxx, tg_<chat_id>) nên mỗi khách có hội thoại riêng.
 
     Nhân viên đang tiếp quản (mode='staff'): chỉ lưu tin của khách, bot không trả lời (paused=True).
+    on_progress(status): gọi mỗi khi chuyển bước (phân tích, agent nào đang làm, kiểm duyệt...) để khung chat hiện tiến độ.
     """
     graph = graph or get_graph()
     p = get_persistence()
@@ -162,7 +227,7 @@ def chat(user_id: str, text: str, graph=None, channel: str = "web", customer_id:
         inp["verification"] = "account"
     usage = gemini_llm.start_usage()
     started = time.perf_counter()
-    out = graph.invoke(inp, config)
+    out = _run_graph(graph, inp, config, on_progress)
     latency_ms = int((time.perf_counter() - started) * 1000)
     router = out.get("router", {})
     results = out.get("agent_results", {})

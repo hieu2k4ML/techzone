@@ -117,7 +117,8 @@ npm run dev                             # http://localhost:3000
 - `/chat`: **web chat cho khách**.
   - Khách đã đăng nhập: hội thoại gắn với tài khoản (`cus_<mã khách>`), dùng được trên mọi thiết bị. Bot biết khách là ai nên tra đơn ngay, không cần hỏi SĐT.
   - Khách chưa đăng nhập: hội thoại theo trình duyệt (`web_<ngẫu nhiên>`). Muốn tra đơn phải cung cấp SĐT đặt hàng.
-  - Tin nhân viên trả lời từ dashboard tự hiện sau tối đa 5 giây. Mỗi câu trả lời của bot có nút 👍/👎.
+  - Gửi tin qua **SSE** (`POST /chat/stream`, `POST /customer/chat/stream`): khung chat hiện từng bước đang chạy ("Đang phân tích câu hỏi", "Agent Tra cứu đơn đang tra cứu đơn hàng", "Supervisor đang kiểm tra câu trả lời"...), rồi câu trả lời hiện dần. Sự kiện: `status` → `done` (cùng dạng `ChatOut`) hoặc `error`. Câu trả lời chỉ gửi khi Supervisor đã duyệt xong, nên không bao giờ hiện bản nháp bị loại. Khách đóng tab giữa chừng thì lượt chat vẫn chạy xong và được lưu.
+  - Tin nhân viên, tiếp quản / trả lại bot, thông báo chủ động hiện **ngay** nhờ kênh sự kiện SSE (`GET /chat/{user_id}/events`, `GET /customer/chat/events`, sự kiện `conversation`). Kênh này nằm trong bộ nhớ một tiến trình (`app/events.py`); chạy nhiều worker thì khung chat vẫn hỏi lại mỗi 30 giây để dự phòng. Mỗi câu trả lời của bot có nút 👍/👎.
 - `/admin`: dashboard. Các tab: Phiếu, Hoàn tiền, Hội thoại, **Đơn hàng** (tạo đơn cho khách đã đăng ký, chuyển trạng thái đang giao → đã giao / huỷ), **Khách hàng**, Thống kê, Nhân viên (chỉ admin).
 - Token khách (`typ=customer`) và token nhân viên (`typ=staff`) tách biệt: token khách không gọi được `/admin/*`.
 - Trang mô phỏng (đóng vai khách mẫu) **đã bỏ**. `/` chuyển sang `/chat`.
@@ -484,7 +485,7 @@ tests/               unit test + test luồng graph với LLM giả
 - [ ] API gợi ý trả lời bằng AI cho nhân viên (hiện chỉ có trong demo)
 - [x] Kênh Telegram + web chat (thay Zalo OA)
 - [x] Đăng nhập nhân viên + phân quyền; nhân viên tiếp quản hội thoại; thống kê + đánh giá 👍/👎; giới hạn tần suất
-- [ ] Web chat: nhận tin nhân viên qua SSE/WebSocket thay cho hỏi định kỳ
+- [x] Web chat: nhận tin nhân viên qua SSE thay cho hỏi định kỳ; gửi tin dạng stream có tiến độ từng bước
 - [ ] Telegram: nhận ảnh/video (bằng chứng hoàn tiền) và hiển thị cho nhân viên
 - [ ] Mở rộng eval end-to-end (khoảng 300 hội thoại) + LLM-as-judge; tracing bằng Langfuse
 - [x] Chuyển toàn bộ agent sang Gemini

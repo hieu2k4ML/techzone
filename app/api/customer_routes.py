@@ -6,6 +6,7 @@ nên tra được đơn của chính khách mà không cần hỏi số điện 
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
 from app import runtime
@@ -73,6 +74,20 @@ async def chat(body: CustomerChatIn, customer: dict = Depends(current_customer))
     except Exception as e:
         log.exception("customer chat failed")
         raise HTTPException(500, f"Lỗi xử lý: {type(e).__name__}") from e
+
+
+@router.post("/chat/stream", response_class=StreamingResponse)
+async def chat_stream(body: CustomerChatIn, customer: dict = Depends(current_customer)):
+    """Như POST /customer/chat nhưng trả về Server-Sent Events (`status`, rồi `done` hoặc `error`)."""
+    return StreamingResponse(runtime.stream_chat(thread_of(customer), body.text, "web", customer["customer_id"]),
+                             media_type="text/event-stream", headers=runtime.SSE_HEADERS)
+
+
+@router.get("/chat/events", response_class=StreamingResponse)
+async def chat_events(request: Request, customer: dict = Depends(current_customer)):
+    """SSE: sự kiện `conversation` mỗi khi hội thoại của khách đổi."""
+    return StreamingResponse(runtime.conversation_events(thread_of(customer), request), media_type="text/event-stream",
+                             headers=runtime.SSE_HEADERS)
 
 
 @router.get("/chat/messages", response_model=Conversation)

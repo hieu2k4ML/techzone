@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Path, Request
+from fastapi.responses import StreamingResponse
 
 from app import runtime
 from app.channels import telegram
@@ -41,6 +42,24 @@ async def chat_endpoint(body: ChatIn, request: Request):
     except Exception as e:
         log.exception("chat failed")
         raise HTTPException(status_code=500, detail=f"Lỗi xử lý: {type(e).__name__}") from e
+
+
+@router.post("/chat/stream", tags=["web chat"], response_class=StreamingResponse)
+async def chat_stream(body: ChatIn, request: Request):
+    """Như POST /chat nhưng trả về Server-Sent Events: `status` (bước đang chạy) rồi `done` (ChatOut) hoặc `error`."""
+    s = get_settings()
+    ip = await get_limiter().hit(f"ip:{client_ip(request)}", s.rate_limit_ip_per_minute, 60)
+    if not ip.allowed:
+        raise _too_many(ip.retry_after)
+    return StreamingResponse(runtime.stream_chat(body.user_id, body.text, "web"), media_type="text/event-stream",
+                             headers=runtime.SSE_HEADERS)
+
+
+@router.get("/chat/{user_id}/events", tags=["web chat"], response_class=StreamingResponse)
+async def chat_events(request: Request, user_id: str = Path(pattern=WEB_USER_ID)):
+    """SSE: sự kiện `conversation` mỗi khi hội thoại đổi (nhân viên trả lời, tiếp quản...), thay cho hỏi định kỳ."""
+    return StreamingResponse(runtime.conversation_events(user_id, request), media_type="text/event-stream",
+                             headers=runtime.SSE_HEADERS)
 
 
 @router.get("/chat/{user_id}/messages", response_model=Conversation, tags=["web chat"])

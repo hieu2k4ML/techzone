@@ -4,16 +4,18 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections import defaultdict
+from typing import AsyncIterator
 
 from starlette.concurrency import run_in_threadpool
 
 from app.channels.telegram import RateLimited, TelegramBot
 from app.config import get_settings
 from app.data_store import get_store
+from app.events import HEARTBEAT_S, bus, sse
 from app.graph import chat, get_graph, link_customer
 from app.persistence import get_persistence
 from app.ratelimit import get_limiter
-from app.schemas import Conversation
+from app.schemas import ChatOut, Conversation
 
 log = logging.getLogger(__name__)
 
@@ -24,14 +26,16 @@ class Runtime:
         self.loop: asyncio.AbstractEventLoop | None = None   # event loop của server (code đồng bộ gửi Telegram qua đây)
         # Mỗi khách xử lý tuần tự (tránh 2 tin nhắn cùng lúc ghi đè state của nhau)
         self.locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+        self.tasks: set[asyncio.Task] = set()  # lượt chat dạng stream đang chạy (giữ tham chiếu để không bị thu hồi giữa chừng)
 
 
 state = Runtime()
 
 
-async def handle_chat(user_id: str, text: str, channel: str, customer_id: str | None = None) -> dict:
+async def handle_chat(user_id: str, text: str, channel: str, customer_id: str | None = None, on_progress=None) -> dict:
     """Một tin nhắn của khách (web hoặc Telegram). Vượt giới hạn tần suất thì raise RateLimited.
-    customer_id: khách đã đăng nhập tài khoản (hội thoại cus_<mã>), agent xem được đơn của khách."""
+    customer_id: khách đã đăng nhập tài khoản (hội thoại cus_<mã>), agent xem được đơn của khách.
+    on_progress(status): báo bước đang chạy (gọi từ luồng của threadpool)."""
     s = get_settings()
     decision = await get_limiter().hit(f"user:{user_id}", s.rate_limit_user_per_minute, 60)
     if not decision.allowed:
@@ -41,8 +45,64 @@ async def handle_chat(user_id: str, text: str, channel: str, customer_id: str | 
         # Khách đã đăng nhập (cus_*) và Telegram (tg_*): chatbot chăm sóc khách hàng nhiều agent.
         if s.web_guest_bot == "guide" and channel == "web" and customer_id is None and user_id.startswith("web_"):
             from app import guide
+            if on_progress:
+                on_progress({"stage": "agent", "agent": "guide", "label": "Agent Hướng dẫn đang tìm hướng dẫn phù hợp"})
             return await run_in_threadpool(guide.chat, user_id, text, channel)
-        return await run_in_threadpool(chat, user_id, text, None, channel, customer_id)
+        return await run_in_threadpool(chat, user_id, text, None, channel, customer_id, on_progress)
+
+
+async def stream_chat(user_id: str, text: str, channel: str, customer_id: str | None = None) -> AsyncIterator[str]:
+    """Như handle_chat nhưng trả về luồng Server-Sent Events:
+    `status` (bước đang chạy: phân tích, agent nào đang làm...), `done` (kết quả, cùng dạng ChatOut) hoặc `error`.
+
+    Lượt chat chạy trong task riêng: khách đóng tab giữa chừng thì câu trả lời vẫn được xử lý xong và lưu vào hội thoại."""
+    loop = asyncio.get_running_loop()
+    q: asyncio.Queue = asyncio.Queue()
+
+    def on_progress(status: dict) -> None:
+        loop.call_soon_threadsafe(q.put_nowait, ("status", status))
+
+    task = asyncio.create_task(handle_chat(user_id, text, channel, customer_id, on_progress))
+    state.tasks.add(task)
+    task.add_done_callback(state.tasks.discard)
+    task.add_done_callback(lambda _t: loop.call_soon_threadsafe(q.put_nowait, ("end", None)))
+
+    yield sse("status", {"stage": "received", "label": "Đã nhận tin nhắn"})
+    while True:
+        try:
+            kind, payload = await asyncio.wait_for(q.get(), HEARTBEAT_S)
+        except asyncio.TimeoutError:
+            yield ": ping\n\n"  # giữ kết nối qua proxy khi agent chạy lâu
+            continue
+        if kind == "status":
+            yield sse("status", payload)
+            continue
+        break
+    exc = task.exception()
+    if isinstance(exc, RateLimited):
+        yield sse("error", {"status": 429, "detail": f"Anh/chị nhắn hơi nhanh, vui lòng thử lại sau {exc.retry_after} giây",
+                            "retry_after": exc.retry_after})
+    elif exc:
+        log.error("stream chat failed", exc_info=exc)
+        yield sse("error", {"status": 500, "detail": f"Lỗi xử lý: {type(exc).__name__}"})
+    else:
+        yield sse("done", ChatOut.model_validate(task.result()).model_dump(mode="json"))
+
+
+async def conversation_events(user_id: str, request) -> AsyncIterator[str]:
+    """Luồng SSE báo hội thoại vừa đổi (nhân viên trả lời, tiếp quản, thông báo chủ động...) thay cho hỏi định kỳ."""
+    with bus.subscribe(user_id) as q:
+        yield sse("ready")
+        while not await request.is_disconnected():
+            try:
+                ev = await asyncio.wait_for(q.get(), HEARTBEAT_S)
+            except asyncio.TimeoutError:
+                yield ": ping\n\n"
+                continue
+            yield sse(ev.get("event", "conversation"), {k: v for k, v in ev.items() if k != "event"})
+
+
+SSE_HEADERS = {"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no", "Connection": "keep-alive"}
 
 
 async def link_phone(user_id: str, phone: str) -> dict | None:

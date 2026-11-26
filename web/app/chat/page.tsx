@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
+  Check,
   ChevronRight,
   CornerDownRight,
   Headset,
@@ -17,16 +18,18 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { TelegramIcon } from "@/components/icons";
-import { api, ApiError, customerSession, fmtClock } from "@/lib/api";
+import { api, ApiError, customerSession, fmtClock, listenConversation, type ChatStatus } from "@/lib/api";
 import type { Channels, Customer, Message, Mode } from "@/lib/types";
 
 // Khung chat cho khách thật: mỗi trình duyệt một hội thoại riêng (mã lưu trong localStorage).
 // Khách chỉ thấy agent nào đang trả lời (vai trò), không thấy vết xử lý nội bộ (tool, token...).
-// Tin nhân viên trả lời từ Workspace tự hiện nhờ hỏi lại định kỳ.
+// Gửi tin qua SSE: hiện từng bước agent đang làm, câu trả lời hiện dần. Tin nhân viên tự hiện nhờ kênh sự kiện (SSE);
+// vẫn hỏi lại thưa để dự phòng khi kênh sự kiện rớt.
 
 const STORAGE_KEY = "techzone_chat_id";
 const RATED_KEY = "techzone_rated";
-const POLL_MS = 5000;
+const POLL_MS = 30000;
+const TYPE_TICK_MS = 16;
 
 // Gợi ý nhanh phía trên ô nhập: bấm là gửi luôn.
 // Khách chưa đăng nhập nói chuyện với trợ lý hướng dẫn sử dụng website; đã đăng nhập thì với chatbot CSKH nhiều agent.
@@ -123,6 +126,8 @@ export default function WebChatPage() {
   const [rated, setRated] = useState<Record<string, "up" | "down">>({});
   const [handingOff, setHandingOff] = useState(false);
   const [healthy, setHealthy] = useState<boolean | null>(null);
+  const [steps, setSteps] = useState<ChatStatus[]>([]); // tiến độ của lượt đang chờ trả lời
+  const [typing, setTyping] = useState<{ turnId: string; n: number; len: number } | null>(null); // câu trả lời đang hiện dần
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const sendingRef = useRef(false);
@@ -194,15 +199,29 @@ export default function WebChatPage() {
     return () => clearInterval(id);
   }, [refresh]);
 
+  // Kênh sự kiện: nhân viên trả lời / tiếp quản là hiện ngay, không chờ lần hỏi lại kế tiếp
+  useEffect(() => {
+    if (!userId) return;
+    return listenConversation(customer ? "customer" : "guest", userId, () => refresh());
+  }, [userId, customer, refresh]);
+
+  // Hiện dần câu trả lời vừa nhận (khoảng 1–1,5 giây cho mọi độ dài)
+  useEffect(() => {
+    if (!typing || typing.n >= typing.len) return;
+    const step = Math.max(2, Math.ceil(typing.len / 90));
+    const id = setTimeout(() => setTyping((t) => (t ? { ...t, n: Math.min(t.len, t.n + step) } : t)), TYPE_TICK_MS);
+    return () => clearTimeout(id);
+  }, [typing]);
+
   const scrollToBottom = (smooth = true) => {
     const el = scrollRef.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: smooth ? "smooth" : "auto" });
   };
 
   useEffect(() => {
-    if (atBottom) scrollToBottom();
+    if (atBottom) scrollToBottom(!typing);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [messages, pending]);
+  }, [messages, pending, steps, typing?.n]);
 
   const onScroll = () => {
     const el = scrollRef.current;
@@ -215,12 +234,21 @@ export default function WebChatPage() {
     sendingRef.current = true;
     setInput("");
     setPending(t);
+    setSteps([]);
+    setTyping(null);
     setError(null);
     setAtBottom(true);
+    const onStatus = (s: ChatStatus) =>
+      setSteps((prev) => {
+        const last = prev.at(-1);
+        return last && last.stage === s.stage && last.agent === s.agent ? prev : [...prev, s];
+      });
     try {
-      if (customer) await api.customerChat(t);
-      else await api.chat(userId, t);
-      apply(await fetchMessages());
+      const out = customer ? await api.customerChatStream(t, onStatus) : await api.chatStream(userId, t, onStatus);
+      const c = await fetchMessages();
+      const reply = out.turn_id ? c.messages.find((m) => m.turn_id === out.turn_id) : undefined;
+      if (reply) setTyping({ turnId: out.turn_id!, n: 0, len: reply.content.length });
+      apply(c);
     } catch (e) {
       setError(
         e instanceof ApiError && e.status === 0
@@ -233,6 +261,7 @@ export default function WebChatPage() {
     } finally {
       sendingRef.current = false;
       setPending(null);
+      setSteps([]);
       inputRef.current?.focus();
     }
   };
@@ -348,7 +377,7 @@ export default function WebChatPage() {
                 ) : (
                   <>
                     Đang kết nối: <b className="font-medium text-slate-700 dark:text-slate-200">{inCharge}</b>
-                    {pending && mode === "bot" && <span className="text-slate-400"> · đang phân tích…</span>}
+                    {pending && mode === "bot" && <span className="text-slate-400"> · {steps.at(-1)?.label.toLowerCase() ?? "đang phân tích"}…</span>}
                   </>
                 )}
               </div>
@@ -410,7 +439,12 @@ export default function WebChatPage() {
               return (
                 <div key={i} className="space-y-3">
                   {routed && <SystemPill>Đã chuyển tiếp sang {m.agents!.map((a) => roleOf(a).label).join(" & ")}</SystemPill>}
-                  <Bubble m={m} rating={rating} onRate={m.turn_id ? (r) => rate(m.turn_id!, r) : undefined} />
+                  <Bubble
+                    m={m}
+                    rating={rating}
+                    onRate={m.turn_id ? (r) => rate(m.turn_id!, r) : undefined}
+                    typed={typing && typing.turnId === m.turn_id && typing.n < typing.len ? typing.n : undefined}
+                  />
                   {m.role === "assistant" && m.escalated && (
                     <SystemPill tone="orange">
                       Đã chuyển tiếp sang Nhân viên hỗ trợ{m.ticket_id ? <> &amp; tạo phiếu <b className="font-semibold">#{m.ticket_id}</b></> : null}
@@ -423,19 +457,7 @@ export default function WebChatPage() {
             {pending && (
               <>
                 <Bubble m={{ role: "user", content: pending }} />
-                {mode === "bot" && (
-                  <div className="flex items-center gap-2.5">
-                    <BotAvatar />
-                    <div className="inline-flex items-center gap-2 rounded-2xl rounded-tl-md bg-slate-100 px-4 py-2.5 text-[13px] text-slate-500 dark:bg-white/[0.06]">
-                      <span className="flex gap-1">
-                        {[0, 150, 300].map((d) => (
-                          <span key={d} className="size-1.5 animate-bounce rounded-full bg-slate-400" style={{ animationDelay: `${d}ms` }} />
-                        ))}
-                      </span>
-                      {firstAgent} đang soạn trả lời…
-                    </div>
-                  </div>
-                )}
+                {mode === "bot" && <Progress steps={steps} fallback={`${firstAgent} đang soạn trả lời`} />}
               </>
             )}
           </div>
@@ -548,13 +570,51 @@ function HandoffButton({ busy, onClick }: { busy: boolean; onClick: () => void }
   );
 }
 
+// Tiến độ của lượt đang xử lý: các bước đã xong (dấu tích) và bước đang chạy (chấm nhảy)
+function Progress({ steps, fallback }: { steps: ChatStatus[]; fallback: string }) {
+  const shown = steps.filter((s) => s.stage !== "received");
+  const current = shown.at(-1);
+  const done = shown.slice(0, -1).slice(-3);
+  return (
+    <div className="flex items-start gap-2.5" aria-live="polite">
+      <BotAvatar />
+      <div className="min-w-0 rounded-2xl rounded-tl-md bg-slate-100 px-4 py-2.5 text-[13px] text-slate-500 dark:bg-white/[0.06]">
+        {done.map((s, i) => (
+          <div key={i} className="mb-1 flex items-center gap-2 text-[12.5px] text-slate-400">
+            <Check className="size-3.5 shrink-0 text-emerald-500" />
+            <span className="truncate">{s.label}</span>
+          </div>
+        ))}
+        <div className="flex items-center gap-2">
+          <span className="flex shrink-0 gap-1">
+            {[0, 150, 300].map((d) => (
+              <span key={d} className="size-1.5 animate-bounce rounded-full bg-slate-400" style={{ animationDelay: `${d}ms` }} />
+            ))}
+          </span>
+          <span className="text-slate-600 dark:text-slate-300">{current?.label ?? fallback}…</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function BotAvatar() {
   return (
     <span className="grid size-8 shrink-0 place-items-center rounded-full bg-slate-900 text-[10px] font-semibold text-white dark:bg-white dark:text-slate-900">TZ</span>
   );
 }
 
-function Bubble({ m, rating, onRate }: { m: Message; rating?: "up" | "down"; onRate?: (r: "up" | "down") => void }) {
+function Bubble({
+  m,
+  rating,
+  onRate,
+  typed,
+}: {
+  m: Message;
+  rating?: "up" | "down";
+  onRate?: (r: "up" | "down") => void;
+  typed?: number; // đang hiện dần: số ký tự đã hiện
+}) {
   if (m.role === "user") {
     return (
       <div className="flex flex-col items-end">
@@ -602,9 +662,16 @@ function Bubble({ m, rating, onRate }: { m: Message; rating?: "up" | "down"; onR
               : "bg-slate-100 text-slate-800 dark:bg-white/[0.06] dark:text-slate-100"
           }`}
         >
-          {m.content}
+          {typed === undefined ? (
+            m.content
+          ) : (
+            <>
+              {m.content.slice(0, typed)}
+              <span className="ml-px inline-block h-[1.05em] w-[2px] translate-y-[2px] animate-pulse bg-blue-500" aria-hidden />
+            </>
+          )}
         </div>
-        {onRate && (
+        {onRate && typed === undefined && (
           <div className="mt-1.5 flex items-center gap-1 text-[12px] text-slate-400">
             {(["up", "down"] as const).map((r) => {
               const Icon = r === "up" ? ThumbsUp : ThumbsDown;
