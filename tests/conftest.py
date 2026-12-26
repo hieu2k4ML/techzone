@@ -17,8 +17,11 @@ os.environ["MEDIA_DIR"] = tempfile.mkdtemp(prefix="support_test_media_")  # ản
 os.environ["TELEGRAM_BOT_TOKEN"] = ""  # test không khởi động bot thật
 os.environ["WEB_GUEST_BOT"] = "support"  # test luồng nhiều agent qua /chat; trợ lý hướng dẫn có test riêng (test_guide.py)
 os.environ["OPS_AUTOPILOT"] = "false"    # test gọi Supervisor vận hành trực tiếp, không chạy nền
+os.environ["PAYMENT_RECONCILE"] = "false"  # test gọi đối soát trực tiếp, không chạy nền
 os.environ["SEMANTIC_CACHE_ENABLED"] = "false"  # bật riêng trong test_semantic_cache.py (tránh câu trả lời giả bị cache chéo giữa test)
 os.environ["JWT_SECRET"] = "test-secret-" + "x" * 40
+os.environ["LANGFUSE_PUBLIC_KEY"] = ""  # test không gửi trace; test_observability.py dùng exporter trong bộ nhớ
+os.environ["LANGFUSE_SECRET_KEY"] = ""
 os.environ["ADMIN_USERNAME"] = "admin"
 os.environ["ADMIN_PASSWORD"] = "admin-password-for-tests"
 # Giới hạn tần suất rộng cho test thường; test riêng về giới hạn tự hạ xuống
@@ -57,6 +60,15 @@ def logged_in_admin(request):
     if p.backend == "memory":
         p.conversations = MemoryConversationIndex()
         _load_fixtures(p)
+        # admin mặc định (ADMIN_USERNAME / ADMIN_PASSWORD) phải có trước khi test nào tạo nhân viên khác: bootstrap chỉ chạy khi
+        # kho nhân viên trống, nên không để thứ tự chạy test quyết định
+        from app.auth import ensure_bootstrap_admin
+        if not p.staff.get_by_username("admin"):
+            if p.staff.count():
+                from app.auth import hash_password
+                p.staff.create("admin", "Quản trị viên", "admin", hash_password(os.environ["ADMIN_PASSWORD"]))
+            else:
+                ensure_bootstrap_admin(p.staff)
 
     if request.node.get_closest_marker("real_auth"):
         yield

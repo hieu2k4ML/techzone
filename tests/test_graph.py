@@ -60,11 +60,11 @@ def test_linked_customer_order_flow(fake_llm):
 def test_unverified_user_verifies_by_phone(fake_llm):
     g = build_graph()
     fake_llm["router"] = router_result(["order_status"], order_id="DH20002")
-    r1 = chat("web_9999", "Đơn DH20002 sao rồi", graph=g)
+    r1 = chat("web_9999000000", "Đơn DH20002 sao rồi", graph=g)
     assert r1["customer_id"] is None
     phone = get_store().get_customer("C001")["phone"]
     fake_llm["router"] = router_result(["order_status"], order_id="DH20002", phone=phone)
-    r2 = chat("web_9999", phone, graph=g)
+    r2 = chat("web_9999000000", phone, graph=g)
     assert r2["customer_id"] == "C001"  # đã xác thực và lưu vào state của thread
 
 

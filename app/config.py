@@ -40,6 +40,8 @@ class Settings(BaseSettings):
     embedding_rpm: int = 90                 # giới hạn tốc độ embed (gói Gemini miễn phí: 100 request/phút)
     embedding_dim: int = 1536               # rút gọn vector Gemini (index HNSW của pgvector tối đa 2000 chiều); 0 = mặc định model
     vector_store: str = "auto"              # auto (pgvector nếu có DATABASE_URL) | pgvector | json
+    rag_database_url: str = ""              # pgvector ở DB khác DATABASE_URL (runner đánh giá: nghiệp vụ trong bộ nhớ, RAG trên pgvector)
+    rag_build_index: bool = True            # false: không embed tài liệu lúc khởi động, chỉ dùng vector đã có sẵn
     retrieval_candidates: int = 20          # số ứng viên lấy từ mỗi nhánh (vector, BM25) trước khi gộp
     rerank_provider: str = "gemini"         # gemini | none
     rerank_model: str = ""                  # để trống = GEMINI_ROUTER_MODEL
@@ -106,6 +108,77 @@ class Settings(BaseSettings):
     rate_limit_login_per_5min: int = 10     # đăng nhập sai liên tục từ một IP
     rate_limit_orders_per_hour: int = 10    # mỗi khách tối đa N đơn đặt trên web/giờ (chặn giữ hàng ảo)
     rate_limit_suggest_per_minute: int = 10  # mỗi nhân viên tối đa N lần bấm "AI gợi ý"/phút (mỗi lần tốn 1 lượt gọi LLM)
+
+    # --- Cổng thanh toán online (app/payments/) ---
+    public_api_url: str = "http://localhost:8000"     # URL backend mà trình duyệt khách / VNPay / MoMo gọi tới (return, IPN)
+    frontend_url: str = "http://localhost:3000"       # trang kết quả thanh toán sau khi khách quay về
+    payment_timeout_minutes: int = 15                 # link thanh toán hết hạn sau N phút (khách bấm "Thanh toán lại")
+    # VNPay (đăng ký sandbox: https://sandbox.vnpayment.vn/devreg/). Để trống = tắt VNPay
+    vnpay_tmn_code: str = ""
+    vnpay_hash_secret: str = ""
+    vnpay_pay_url: str = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html"
+    vnpay_api_url: str = "https://sandbox.vnpayment.vn/merchant_webapi/api/transaction"   # querydr (truy vấn trạng thái)
+    # MoMo (thông tin test ở developers.momo.vn). Để trống = tắt MoMo
+    momo_partner_code: str = ""
+    momo_access_key: str = ""
+    momo_secret_key: str = ""
+    momo_endpoint: str = "https://test-payment.momo.vn/v2/gateway/api/create"
+    momo_query_endpoint: str = ""                     # để trống = cùng máy chủ với momo_endpoint, đường dẫn /query
+    # Đối soát (app/payments/reconcile.py): hỏi cổng giao dịch còn treo + báo cáo đối soát mỗi ngày
+    payment_reconcile: bool = True
+    payment_reconcile_interval_seconds: int = 300     # chu kỳ hỏi lại giao dịch chưa có kết quả
+    payment_check_after_minutes: int = 3              # giao dịch tạo quá N phút mà chưa có IPN thì mới hỏi cổng
+    payment_expire_grace_minutes: int = 15            # quá hạn link + N phút mà cổng vẫn chưa có kết quả: đóng là hết hạn
+    payment_report_hour: int = 1                      # sau N giờ sáng (giờ VN) lập báo cáo đối soát của ngày hôm trước
+    # Cổng thử nghiệm nội bộ: thay VNPay / MoMo chưa cấu hình bằng trang giả lập (không trừ tiền).
+    # CHỈ bật khi chạy thử: ai mở được trang cũng bấm "thanh toán thành công" được
+    payment_sandbox: bool = False
+
+    # --- Log (app/logsetup.py): text (máy dev) | json (production, mỗi dòng một JSON kèm request_id) ---
+    log_format: str = "text"
+    log_level: str = "INFO"
+
+    # --- Schema DB: auto (repo tự tạo bảng còn thiếu, máy dev) | migrations (chỉ Alembic; server kiểm tra revision khi khởi động) ---
+    db_schema_mode: str = "auto"
+
+    # --- Lưu file (app/blobstore.py): local | s3 (MinIO / AWS S3, dùng chung giữa nhiều worker / máy) ---
+    storage_backend: str = "local"
+    s3_endpoint: str = "localhost:9002"                 # host:port, không có http://
+    s3_access_key: str = ""
+    s3_secret_key: str = ""
+    s3_bucket: str = "techzone"
+    s3_secure: bool = False                             # True khi endpoint là HTTPS (AWS S3 / MinIO sau TLS)
+    s3_region: str = ""
+
+    # --- Bằng chứng ảnh / video của khách (app/evidence/) ---
+    evidence_dir: Path = ROOT / "data" / "evidence"     # thư mục RIÊNG TƯ (không phục vụ công khai), file chỉ tải qua link ký có hạn
+    evidence_max_image_mb: int = 10
+    evidence_max_video_mb: int = 20                     # Telegram Bot API chỉ cho bot tải file ≤ 20MB
+    evidence_max_video_seconds: int = 60
+    evidence_max_files_per_message: int = 5
+    evidence_max_files_per_conversation: int = 20
+    evidence_uploads_per_hour: int = 30                 # mỗi khách / hội thoại
+    evidence_video_frames: int = 5                      # số frame tách từ video để phân tích
+    evidence_vision_model: str = "gemini-3.5-flash-lite"  # model đa phương thức: OCR + hiểu ảnh (ảnh gửi lên Google)
+    evidence_vision_enabled: bool = True                # false: không gửi ảnh ra ngoài, bằng chứng chờ nhân viên xem thủ công
+    evidence_link_ttl_seconds: int = 600                # link xem file (ký HMAC) hết hạn sau N giây
+    ffmpeg_path: str = "ffmpeg"
+    ffprobe_path: str = "ffprobe"
+
+    # --- Observability: Langfuse (app/observability/) ---
+    # Để trống key = tắt tracing (không ảnh hưởng luồng chat). Self-host: scripts/langfuse_setup.py + docker-compose.langfuse.yml
+    langfuse_public_key: str = ""
+    langfuse_secret_key: str = ""
+    langfuse_host: str = "http://localhost:3001"
+    langfuse_project_id: str = "techzone-support"     # để dựng link mở trace từ Workspace / dashboard đánh giá
+    langfuse_environment: str = "development"         # production | development | eval (runner đánh giá tự đặt "eval")
+    langfuse_sample_rate: float = 1.0                 # 0..1: tỉ lệ lượt chat được trace
+    langfuse_max_field_chars: int = 6000              # cắt input/output dài trước khi gửi
+    # Giá ước tính USD / 1 triệu token [input, output] theo model (JSON). Gói miễn phí Gemini thực tế là 0đ;
+    # số này để so sánh chi phí giữa các model / prompt. Model không có trong bảng: dùng mục "default".
+    model_prices_json: str = ('{"default": [0.10, 0.40], "gemini-3.5-flash-lite": [0.10, 0.40], '
+                              '"gemini-3.1-flash-lite": [0.10, 0.40], "gemini-3.5-flash": [0.30, 2.50], '
+                              '"claude-opus-5-5": [5.0, 25.0], "claude-haiku-5-5": [1.0, 5.0]}')
 
     # --- Thống kê ---
     report_tz_offset_hours: int = 7         # ngày trong báo cáo tính theo giờ Việt Nam

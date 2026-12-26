@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Check, Search, ShieldCheck, ShoppingBag, Store, Truck, X } from "lucide-react";
 import { api, ApiError, vnd } from "@/lib/api";
 import { cart, useCart } from "@/lib/cart";
-import type { ShopProduct } from "@/lib/types";
+import type { ImageCredit, ShopProduct } from "@/lib/types";
 import { CATEGORY, catOf, mediaUrl, openCart, ProductArt, QtyStepper } from "@/components/shop/ShopUI";
 import { useToast } from "@/components/ui";
 
@@ -271,6 +271,7 @@ function ProductDetail({
                 ))}
               </div>
             )}
+            <ImageCreditLine credit={p.image_credits?.[p.images[pic] ?? p.images[0]]} />
             <div className="mt-4 space-y-2 text-[12.5px] text-slate-600 dark:text-slate-300">
               <div className="flex items-center gap-2"><ShieldCheck className="size-4 text-blue-600" /> Bảo hành chính hãng {p.warranty_months ?? 12} tháng</div>
               <div className="flex items-center gap-2"><Truck className="size-4 text-blue-600" /> Giao nhanh 2–4 giờ nội thành nếu kho gần còn hàng</div>
@@ -330,5 +331,27 @@ function ProductDetail({
       </div>
     </div>,
     document.body,
+  );
+}
+
+// Nguồn ảnh: tác giả + giấy phép (Wikimedia Commons, bắt buộc với CC BY / BY-SA) hoặc hãng sản xuất + trang gốc
+function ImageCreditLine({ credit }: { credit?: ImageCredit }) {
+  if (!credit) return null;
+  return (
+    <p className="mt-1.5 truncate text-[11px] text-slate-400" title={`${credit.title} · ${credit.author} · ${credit.license}`}>
+      Ảnh:{" "}
+      <a href={credit.source} target="_blank" rel="noopener noreferrer" className="hover:text-slate-600 hover:underline dark:hover:text-slate-200">
+        {credit.author}
+      </a>{" "}
+      ·{" "}
+      {credit.license_url ? (
+        <a href={credit.license_url} target="_blank" rel="noopener noreferrer license" className="hover:text-slate-600 hover:underline dark:hover:text-slate-200">
+          {credit.license}
+        </a>
+      ) : (
+        credit.license
+      )}
+      {credit.source.includes("wikimedia.org") && ", Wikimedia Commons"}
+    </p>
   );
 }

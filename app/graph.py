@@ -11,6 +11,7 @@
 """
 from __future__ import annotations
 
+import contextvars
 import json
 import logging
 import time
@@ -25,6 +26,7 @@ from app.analytics import new_turn_id
 from app.data_store import get_store
 from app.events import conversation_changed
 from app.guardrails import mask_pii
+from app.observability import tracing
 from app.persistence import get_persistence
 from app.semantic_cache import cacheable_question, get_cache
 from app.state import SupportState, now_iso
@@ -32,21 +34,59 @@ from app.state import SupportState, now_iso
 log = logging.getLogger(__name__)
 
 AGENT_NODES = {name: f"{name}_agent" for name in ["case", *agents.AGENT_ORDER]}
+# Meta của lượt vừa chạy trong ngữ cảnh hiện tại (độ trễ, token, chi phí theo model / vai trò): runner đánh giá đọc lại
+last_turn_meta: contextvars.ContextVar[dict | None] = contextvars.ContextVar("last_turn_meta", default=None)
+
+
+NODE_TYPES = {"router": "chain", "supervisor_plan": "chain", "supervisor_review": "chain", "guardrail": "guardrail"}
+
+
+def _node_output(node: str, upd: dict) -> dict:
+    """Tóm tắt phần state node vừa đổi để ghi vào trace (tool / LLM đã có observation riêng nên không lặp lại)."""
+    if node == "router":
+        r = upd.get("router") or {}
+        return {k: r.get(k) for k in ("intents", "entities", "sentiment", "urgency", "wants_human", "confidence", "guardrail",
+                                      "clarifying_question", "error") if r.get(k) not in (None, [], {})}
+    if node == "supervisor_plan":
+        sup = upd.get("supervisor") or {}
+        return {"plan": upd.get("plan"), "capabilities": sup.get("capabilities"), "workflow": sup.get("workflow"),
+                "reason": sup.get("reason"), "cache_hit": bool(upd.get("cache_hit"))}
+    if node.endswith("_agent"):
+        r = (upd.get("agent_results") or {}).get(node.removesuffix("_agent")) or {}
+        trace = r.get("trace") or []
+        return {"draft": r.get("draft"), "error": r.get("error"), "tools": [t.get("tool") for t in trace],
+                "tool_errors": sum(1 for t in trace if t.get("is_error")), "case_id": r.get("case_id"),
+                "pending_approval": r.get("pending_approval")}
+    if node == "supervisor_review":
+        return {"review": upd.get("review"), "final_reply": upd.get("final_reply")}
+    if node == "handoff":
+        return {"ticket_id": upd.get("ticket_id"), "escalated": upd.get("escalated"), "reply": upd.get("final_reply")}
+    if node == "cache_lookup":
+        return {"cache_hit": upd.get("cache_hit")}
+    return {"final_reply": upd.get("final_reply")} if upd.get("final_reply") else {}
+
+
+def _traced(node: str, fn):
+    """Mỗi node là một observation con của trace lượt chat; không có Langfuse thì gọi thẳng."""
+    def run(state):
+        with tracing.observe(f"node.{node}", as_type=NODE_TYPES.get(node, "agent" if node.endswith("_agent") else "span")) as obs:
+            upd = fn(state)
+            out = _node_output(node, upd if isinstance(upd, dict) else {})
+            failed = out.get("error") or (node == "router" and (upd or {}).get("router", {}).get("error"))
+            obs.update(output=out, level="WARNING" if failed else None)
+            return upd
+    run.__name__ = getattr(fn, "__name__", node)
+    return run
 
 
 def build_graph(checkpointer=None):
     g = StateGraph(SupportState)
-    g.add_node("cache_lookup", agents.cache_lookup_node)
-    g.add_node("router", agents.router_node)
-    g.add_node("clarify", agents.clarify_node)
-    g.add_node("guardrail", agents.guardrail_node)
-    g.add_node("supervisor_plan", agents.supervisor_plan_node)
-    g.add_node("case_agent", agents.case_node)
-    for name in agents.AGENT_ORDER:
-        g.add_node(AGENT_NODES[name], agents.make_specialist(name))
-    g.add_node("supervisor_review", agents.supervisor_review_node)
-    g.add_node("handoff", agents.handoff_node)
-    g.add_node("finalize", agents.finalize_node)
+    nodes = {"cache_lookup": agents.cache_lookup_node, "router": agents.router_node, "clarify": agents.clarify_node,
+             "guardrail": agents.guardrail_node, "supervisor_plan": agents.supervisor_plan_node, "case_agent": agents.case_node,
+             **{AGENT_NODES[name]: agents.make_specialist(name) for name in agents.AGENT_ORDER},
+             "supervisor_review": agents.supervisor_review_node, "handoff": agents.handoff_node, "finalize": agents.finalize_node}
+    for name, fn in nodes.items():
+        g.add_node(name, _traced(name, fn))
 
     g.add_edge(START, "cache_lookup")
     g.add_conditional_edges("cache_lookup", agents.route_after_cache, ["router", "finalize"])
@@ -225,6 +265,17 @@ def chat(user_id: str, text: str, graph=None, channel: str = "web", customer_id:
         inp["customer_id"] = customer_id
     if customer_id:
         inp["verification"] = "account"
+    # Trace gốc của lượt (Langfuse): session = hội thoại, trace_id sinh từ turn_id (request_id)
+    with tracing.turn(turn_id, session_id=user_id, user_id=customer_id, channel=channel, text=text, tags=["bot:support"]) as root:
+        result, meta = _process_turn(graph, inp, config, on_progress, user_id, channel, text, turn_id, p)
+        last_turn_meta.set(meta)
+        root.update(output={k: result.get(k) for k in ("reply", "intents", "agents", "escalated", "ticket_id", "guardrail",
+                                                       "suggest_handoff", "cache_hit", "case_id")},
+                    metadata=meta, level="WARNING" if meta.get("errors") else None)
+    return result
+
+
+def _process_turn(graph, inp: dict, config: dict, on_progress, user_id: str, channel: str, text: str, turn_id: str, p) -> tuple[dict, dict]:
     usage = gemini_llm.start_usage()
     started = time.perf_counter()
     out = _run_graph(graph, inp, config, on_progress)
@@ -265,6 +316,9 @@ def chat(user_id: str, text: str, graph=None, channel: str = "web", customer_id:
     except Exception:
         log.exception("Không ghi được thống kê lượt chat")
     _maybe_cache(text, out, results, review, sup)
+    meta = {"latency_ms": latency_ms, "tokens": usage["total"], "llm_calls": usage["calls"], "cost_usd": usage["cost_usd"],
+            "by_model": usage["by_model"], "by_role": usage["by_role"], "errors": errors, "workflow": sup.get("workflow"),
+            "plan": out.get("plan"), "answered": answered}
     return {
         "reply": out["final_reply"],
         "guardrail": router.get("guardrail"),
@@ -279,7 +333,7 @@ def chat(user_id: str, text: str, graph=None, channel: str = "web", customer_id:
         "suggest_handoff": agents.suggest_handoff(out),
         "cache_hit": bool(cache_hit),
         "case_id": (results.get("case") or {}).get("case_id"),
-    }
+    }, meta
 
 
 def _maybe_cache(text: str, out: dict, results: dict, review: dict, sup: dict) -> None:

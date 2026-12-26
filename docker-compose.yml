@@ -30,7 +30,30 @@ services:
       retries: 10
     restart: unless-stopped
 
+  # Object storage S3-compatible cho ảnh sản phẩm + bằng chứng ảnh / video (STORAGE_BACKEND=s3). API: localhost:9002, console: localhost:9003
+  # Mật khẩu mặc định CHỈ dùng ở máy dev; khi deploy đặt MINIO_ROOT_PASSWORD trong môi trường.
+  minio:
+    image: cgr.dev/chainguard/minio
+    container_name: support-minio
+    entrypoint: sh
+    command: -c 'mkdir -p /data/techzone && minio server --address ":9000" --console-address ":9001" /data'
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-techzone}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-techzone-dev-secret}
+    ports:
+      - "127.0.0.1:9002:9000"
+      - "127.0.0.1:9003:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
 volumes:
+  minio_data:
   # pgdata: volume cũ của postgres:17-alpine (giữ lại để phòng; dữ liệu đã chuyển sang pgdata_vector)
   pgdata:
   pgdata_vector:

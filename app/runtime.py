@@ -11,8 +11,9 @@ from starlette.concurrency import run_in_threadpool
 from app.channels.telegram import RateLimited, TelegramBot
 from app.config import get_settings
 from app.data_store import get_store
-from app.events import HEARTBEAT_S, bus, sse
+from app.events import HEARTBEAT_S, bus, conversation_changed, sse
 from app.graph import chat, get_graph, link_customer
+from app.observability import tracing
 from app.persistence import get_persistence
 from app.ratelimit import get_limiter
 from app.schemas import ChatOut, Conversation
@@ -49,6 +50,37 @@ async def handle_chat(user_id: str, text: str, channel: str, customer_id: str | 
                 on_progress({"stage": "agent", "agent": "guide", "label": "Agent Hướng dẫn đang tìm hướng dẫn phù hợp"})
             return await run_in_threadpool(guide.chat, user_id, text, channel)
         return await run_in_threadpool(chat, user_id, text, None, channel, customer_id, on_progress)
+
+
+class EvidenceRejected(Exception):
+    """File bằng chứng không nhận (sai loại, quá lớn, video quá dài, vượt số lượng / tần suất): thông điệp cho khách."""
+
+
+async def ingest_evidence(user_id: str, data: bytes, channel: str, *, customer_id: str | None = None, caption: str = "",
+                          order_id: str | None = None, purpose: str | None = None, source: dict | None = None) -> dict:
+    """Pipeline bằng chứng dùng chung cho Web Chat và Telegram: giới hạn tần suất -> app.evidence.service.ingest (kiểm tra,
+    lưu riêng tư, OCR / hiểu ảnh, đối chiếu) -> ghi một dòng vào hội thoại để nhân viên / agent thấy khách đã gửi bằng chứng."""
+    from app.evidence import service as evidence
+    from app.evidence.storage import EvidenceFileError
+    from app.graph import append_message
+    s = get_settings()
+    d = await get_limiter().hit(f"evidence:{user_id}", s.evidence_uploads_per_hour, 3600)
+    if not d.allowed:
+        raise EvidenceRejected(f"Anh/chị gửi nhiều file quá, vui lòng thử lại sau {d.retry_after // 60 + 1} phút")
+    if customer_id is None:  # Telegram: khách đã chia sẻ SĐT thì hội thoại đã gắn mã khách
+        customer_id = (await run_in_threadpool(get_persistence().conversations.get, user_id) or {}).get("customer_id")
+    try:
+        async with state.locks[f"evidence:{user_id}"]:
+            ev = await run_in_threadpool(lambda: evidence.ingest(data, user_id=user_id, customer_id=customer_id, channel=channel,
+                                                                caption=caption, order_id=order_id, purpose=purpose, source=source))
+    except EvidenceFileError as e:
+        raise EvidenceRejected(str(e)) from None
+    if not ev.get("duplicate"):
+        kind = (ev.get("files") or [{}])[0].get("kind")
+        note = f"📎 Đã gửi {'video' if kind == 'video' else 'ảnh'} bằng chứng {ev['evidence_id']}" + (f": {caption.strip()[:200]}" if caption.strip() else "")
+        async with state.locks[user_id]:
+            await run_in_threadpool(append_message, user_id, {"role": "user", "content": note, "evidence_id": ev["evidence_id"]}, channel)
+    return ev
 
 
 async def stream_chat(user_id: str, text: str, channel: str, customer_id: str | None = None) -> AsyncIterator[str]:
@@ -150,6 +182,35 @@ async def request_handoff(user_id: str, channel: str) -> dict:
         return {"ticket_id": ticket["ticket_id"], "already": False, "notice": notice}
 
 
+class HandoffTaken(Exception):
+    """Nhân viên đã nhận hội thoại: khách không huỷ được nữa."""
+
+
+async def cancel_handoff(user_id: str, channel: str) -> dict:
+    """Khách đổi ý, huỷ gặp nhân viên khi chưa có nhân viên nhận: bot trả lời lại, đóng phiếu chuyển nhân viên đang mở."""
+    from app.graph import append_message
+
+    p = get_persistence()
+    async with state.locks[user_id]:
+        row = await run_in_threadpool(p.conversations.get, user_id)
+        if not row:
+            raise LookupError("Chưa có hội thoại")
+        if row.get("mode") == "staff" and row.get("assigned_to"):
+            raise HandoffTaken()
+        if row.get("mode") != "staff" and not row.get("escalated"):
+            return {"cancelled": False}
+        store, s = get_store(), get_settings()
+        for t in await run_in_threadpool(store.list_tickets):
+            if t.get("type") == "human_handoff" and t.get("channel_user_id") == user_id and t.get("status") != "resolved":
+                await run_in_threadpool(store.update_ticket, t["ticket_id"], status="resolved", updated_by="customer",
+                                        resolved_at=s.now().isoformat(timespec="seconds"), cancelled_by_customer=True)
+        await run_in_threadpool(p.conversations.set_mode, user_id, "bot", None, True)
+        notice = "Em đã huỷ yêu cầu gặp nhân viên. Anh/chị cứ tiếp tục hỏi, em hỗ trợ ngay ạ."
+        await run_in_threadpool(append_message, user_id, {"role": "assistant", "content": notice}, channel)
+    conversation_changed(user_id)
+    return {"cancelled": True}
+
+
 def conversation(user_id: str, with_trace: bool = False, public_meta: bool = False) -> Conversation:
     """Hội thoại của một khách.
 
@@ -180,6 +241,8 @@ def conversation(user_id: str, with_trace: bool = False, public_meta: bool = Fal
                     "confidence": t.get("confidence"), "latency_ms": t.get("latency_ms"), "tokens": t.get("tokens"),
                     "llm_calls": t.get("llm_calls"), "escalated": bool(t.get("escalated")), "failed": bool(t.get("failed")),
                     "steps": t.get("steps") or [],
+                    "trace_url": tracing.trace_url(m.get("turn_id")),  # mở trace Langfuse của lượt này (khi bật tracing)
                 }
     return Conversation(user_id=user_id, customer_id=cid, customer_name=get_store().customer_name(cid),
-                        mode=row.get("mode") or "bot", assigned_to=row.get("assigned_to"), messages=messages)
+                        mode=row.get("mode") or "bot", assigned_to=row.get("assigned_to"),
+                        escalated=bool(row.get("escalated")), messages=messages)

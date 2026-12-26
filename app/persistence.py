@@ -79,12 +79,14 @@ class MemoryConversationIndex:
     def count(self):
         return len(self._rows)
 
-    def set_mode(self, user_id, mode, assigned_to):
+    def set_mode(self, user_id, mode, assigned_to, clear_escalated=False):
         with self._lock:
             row = self._rows.get(user_id)
             if not row:
                 return None
             row.update(mode=mode, assigned_to=assigned_to, updated_at=_now())
+            if clear_escalated:
+                row["escalated"] = False
             return row
 
 
@@ -124,10 +126,12 @@ class PostgresConversationIndex:
         with self.pool.connection() as conn:
             return conn.execute("SELECT count(*) AS n FROM conversations").fetchone()["n"]
 
-    def set_mode(self, user_id, mode, assigned_to):
+    def set_mode(self, user_id, mode, assigned_to, clear_escalated=False):
+        """clear_escalated: hết cần người hỗ trợ (trả lại cho bot / khách huỷ gặp nhân viên)."""
         with self.pool.connection() as conn:
-            return conn.execute("UPDATE conversations SET mode = %s, assigned_to = %s, updated_at = now() WHERE user_id = %s RETURNING *",
-                                (mode, assigned_to, user_id)).fetchone()
+            return conn.execute("UPDATE conversations SET mode = %s, assigned_to = %s, updated_at = now(), "
+                                "escalated = escalated AND NOT %s WHERE user_id = %s RETURNING *",
+                                (mode, assigned_to, clear_escalated, user_id)).fetchone()
 
 
 class Persistence:
@@ -146,6 +150,9 @@ class Persistence:
         self.alerts: RecordRepo = records["alerts"]
         self.gaps: RecordRepo = records["knowledge_gaps"]
         self.ops_runs: RecordRepo = records["ops_runs"]
+        self.evidence: RecordRepo = records["evidence"]
+        self.audit: RecordRepo = records["audit_log"]
+        self.recons: RecordRepo = records["payment_reconciliations"]
 
     @property
     def backend(self) -> str:
@@ -171,15 +178,22 @@ def connect_postgres(url: str) -> Persistence:
         host = url.split("@")[-1]  # không in mật khẩu
         raise RuntimeError(f"Không kết nối được PostgreSQL tại {host}. Chạy `docker compose up -d`, "
                            "hoặc để trống DATABASE_URL trong .env để lưu hội thoại trong bộ nhớ.") from e
+    if get_settings().db_schema_mode == "migrations":  # schema do Alembic quản lý: DB phải ở revision mới nhất
+        from app.schema import check_current
+        try:
+            check_current(pool)
+        except Exception:
+            pool.close()
+            raise
     saver = PostgresSaver(pool)
-    saver.setup()  # tạo/migrate bảng checkpoint (idempotent)
+    saver.setup()  # tạo/migrate bảng checkpoint (LangGraph tự quản lý migration của nó)
     records = {k: PostgresRecordRepo(k, pool) for k in WORKFLOW_KINDS}
     return Persistence(saver, PostgresConversationIndex(pool), PostgresRecordRepo("tickets", pool),
                        PostgresRecordRepo("refund_requests", pool), PostgresStaffRepo(pool), PostgresAnalyticsRepo(pool),
                        PostgresCustomerRepo(pool), PostgresOrderRepo(pool), pool, records, PostgresProductRepo(pool))
 
 
-WORKFLOW_KINDS = ("action_requests", "cases", "alerts", "knowledge_gaps", "ops_runs")
+WORKFLOW_KINDS = ("action_requests", "cases", "alerts", "knowledge_gaps", "ops_runs", "evidence", "audit_log", "payment_reconciliations")
 
 
 @lru_cache

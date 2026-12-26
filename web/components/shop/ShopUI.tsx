@@ -22,7 +22,6 @@ import {
 } from "lucide-react";
 import { API_URL, vnd } from "@/lib/api";
 import { cart, MAX_QTY, useCart } from "@/lib/cart";
-import { DeviceArt } from "./DeviceArt";
 
 export const CATEGORY: Record<string, { label: string; icon: LucideIcon; tint: string }> = {
   phone: { label: "Điện thoại", icon: Smartphone, tint: "from-blue-50 to-indigo-50 text-blue-600 dark:from-blue-500/10 dark:to-indigo-500/10 dark:text-blue-300" },
@@ -38,7 +37,7 @@ export const catOf = (c: string) => CATEGORY[c] ?? CATEGORY.accessory;
 
 export const mediaUrl = (path: string) => (/^https?:\/\//.test(path) ? path : `${API_URL}${path}`);
 
-// Ảnh sản phẩm: ảnh thật đã tải lên nếu có, không thì ảnh minh hoạ SVG theo dạng thiết bị (DeviceArt)
+// Ảnh sản phẩm: chỉ dùng ảnh thật (tải lên hoặc nhập từ Wikimedia Commons); chưa có ảnh thì hiện biểu tượng loại sản phẩm
 export function ProductArt({
   category,
   brand,
@@ -61,14 +60,12 @@ export function ProductArt({
   return (
     <div
       className={`relative grid shrink-0 place-items-center overflow-hidden ${box} ${
-        image && !broken ? "bg-white ring-1 ring-inset ring-slate-100 dark:bg-white/[0.03] dark:ring-white/5" : sku ? "" : `bg-gradient-to-br ${c.tint}`
+        image && !broken ? "bg-white ring-1 ring-inset ring-slate-100 dark:bg-white/[0.03] dark:ring-white/5" : `bg-gradient-to-br ${c.tint}`
       }`}
     >
       {image && !broken ? (
         // eslint-disable-next-line @next/next/no-img-element -- ảnh từ backend /media, kích thước tuỳ ý
         <img src={mediaUrl(image)} alt={name ?? ""} loading="lazy" onError={() => setBroken(true)} className="size-full object-contain p-[6%]" />
-      ) : sku ? (
-        <DeviceArt sku={sku} category={category} name={name} className="size-full" />
       ) : (
         <c.icon className={icon} strokeWidth={1.5} />
       )}

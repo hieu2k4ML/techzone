@@ -8,17 +8,20 @@ import {
   ChevronRight,
   CornerDownRight,
   Headset,
+  Loader2,
   Package,
+  Paperclip,
   RefreshCw,
   RotateCcw,
   Send,
   ShoppingBag,
   Sparkles,
   ThumbsDown,
+  X,
   ThumbsUp,
 } from "lucide-react";
 import { TelegramIcon } from "@/components/icons";
-import { api, ApiError, customerSession, fmtClock, listenConversation, type ChatStatus } from "@/lib/api";
+import { api, ApiError, customerSession, fmtClock, listenConversation, uploadEvidence, type ChatStatus } from "@/lib/api";
 import type { Channels, Customer, Message, Mode } from "@/lib/types";
 
 // Khung chat cho khách thật: mỗi trình duyệt một hội thoại riêng (mã lưu trong localStorage).
@@ -27,6 +30,13 @@ import type { Channels, Customer, Message, Mode } from "@/lib/types";
 // vẫn hỏi lại thưa để dự phòng khi kênh sự kiện rớt.
 
 const STORAGE_KEY = "techzone_chat_id";
+
+// Bằng chứng ảnh / video (khách đã đăng nhập). Giới hạn khớp cấu hình backend; backend vẫn kiểm tra lại theo nội dung file.
+const EVIDENCE_TYPES = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime", "video/webm"];
+const MAX_IMAGE_MB = 10;
+const MAX_VIDEO_MB = 20;
+const MAX_FILES = 5;
+type Attachment = { key: string; file: File; preview: string | null; state: "uploading" | "done" | "error"; id?: string; error?: string };
 const RATED_KEY = "techzone_rated";
 const POLL_MS = 30000;
 const TYPE_TICK_MS = 16;
@@ -93,14 +103,14 @@ function newId() {
   const rand =
     typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID().replace(/-/g, "").slice(0, 20)
-      : Math.random().toString(36).slice(2, 14);
+      : (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).slice(0, 20);
   return `web_${rand}`;
 }
 
 function loadId(): string {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved && /^web_[A-Za-z0-9_-]{1,60}$/.test(saved)) return saved;
+    if (saved && /^web_[A-Za-z0-9_-]{10,60}$/.test(saved)) return saved; // mã cũ quá ngắn: tạo mã mới
     const id = newId();
     localStorage.setItem(STORAGE_KEY, id);
     return id;
@@ -123,6 +133,7 @@ export default function WebChatPage() {
   const [atBottom, setAtBottom] = useState(true);
   const [mode, setMode] = useState<Mode>("bot");
   const [assignedTo, setAssignedTo] = useState<string | null>(null);
+  const [escalated, setEscalated] = useState(false);
   const [rated, setRated] = useState<Record<string, "up" | "down">>({});
   const [handingOff, setHandingOff] = useState(false);
   const [healthy, setHealthy] = useState<boolean | null>(null);
@@ -130,6 +141,46 @@ export default function WebChatPage() {
   const [typing, setTyping] = useState<{ turnId: string; n: number; len: number } | null>(null); // câu trả lời đang hiện dần
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const uploading = attachments.some((a) => a.state === "uploading");
+  const uploaded = attachments.filter((a) => a.state === "done");
+
+  // Chọn file: kiểm tra nhanh ở trình duyệt rồi tải lên ngay (backend kiểm tra lại, phân tích và đối chiếu với đơn)
+  const pickFiles = async (list: FileList | null) => {
+    if (!list?.length) return;
+    const files = Array.from(list).slice(0, Math.max(0, MAX_FILES - attachments.length));
+    if (list.length > files.length) setError(`Mỗi lần gửi tối đa ${MAX_FILES} file.`);
+    const items: Attachment[] = files.map((file) => {
+      const video = file.type.startsWith("video/");
+      const limit = video ? MAX_VIDEO_MB : MAX_IMAGE_MB;
+      const bad = !EVIDENCE_TYPES.includes(file.type)
+        ? "Chỉ nhận ảnh JPG/PNG/WebP hoặc video MP4/MOV/WebM"
+        : file.size > limit * 1024 * 1024
+          ? `${video ? "Video" : "Ảnh"} tối đa ${limit}MB`
+          : undefined;
+      return { key: `${file.name}-${file.size}-${Math.random()}`, file, preview: video ? null : URL.createObjectURL(file),
+               state: bad ? "error" : "uploading", error: bad };
+    });
+    setAttachments((prev) => [...prev, ...items]);
+    for (const it of items.filter((x) => x.state === "uploading")) {
+      try {
+        const out = await uploadEvidence(it.file);
+        setAttachments((prev) => prev.map((a) => (a.key === it.key ? { ...a, state: "done", id: out.evidence_id } : a)));
+      } catch (e) {
+        const msg = e instanceof ApiError ? e.message : "Tải lên thất bại";
+        setAttachments((prev) => prev.map((a) => (a.key === it.key ? { ...a, state: "error", error: msg } : a)));
+      }
+    }
+    if (fileRef.current) fileRef.current.value = "";
+  };
+
+  const removeAttachment = (key: string) =>
+    setAttachments((prev) => {
+      const a = prev.find((x) => x.key === key);
+      if (a?.preview) URL.revokeObjectURL(a.preview);
+      return prev.filter((x) => x.key !== key);
+    });
   const sendingRef = useRef(false);
 
   useEffect(() => {
@@ -150,10 +201,11 @@ export default function WebChatPage() {
     [customer, userId],
   );
 
-  const apply = (c: { messages: Message[]; mode: Mode; assigned_to: string | null }) => {
+  const apply = (c: { messages: Message[]; mode: Mode; assigned_to: string | null; escalated?: boolean }) => {
     setMessages(c.messages);
     setMode(c.mode);
     setAssignedTo(c.assigned_to);
+    setEscalated(!!c.escalated);
   };
 
   const rate = async (turnId: string, rating: "up" | "down") => {
@@ -176,6 +228,22 @@ export default function WebChatPage() {
       setAtBottom(true);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Chưa chuyển được, anh/chị thử lại giúp em nhé.");
+    } finally {
+      setHandingOff(false);
+    }
+  };
+
+  // Khách đổi ý: huỷ gặp nhân viên khi chưa có nhân viên nhận, bot trả lời lại như thường
+  const cancelHandoff = async () => {
+    if (!userId || handingOff) return;
+    setHandingOff(true);
+    setError(null);
+    try {
+      apply(customer ? await api.customerCancelHandoff() : await api.cancelHandoff(userId));
+      setAtBottom(true);
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Chưa huỷ được, anh/chị thử lại giúp em nhé.");
+      refresh();
     } finally {
       setHandingOff(false);
     }
@@ -229,8 +297,11 @@ export default function WebChatPage() {
   };
 
   const send = async (text: string) => {
-    const t = text.trim();
-    if (!t || !userId || sendingRef.current) return;
+    const ids = uploaded.map((a) => a.id).join(", ");
+    const t = text.trim() || (ids ? `Em gửi ảnh / video bằng chứng (${ids})` : "");
+    if (!t || !userId || sendingRef.current || uploading) return;
+    attachments.forEach((a) => a.preview && URL.revokeObjectURL(a.preview));
+    setAttachments([]);
     sendingRef.current = true;
     setInput("");
     setPending(t);
@@ -274,6 +345,7 @@ export default function WebChatPage() {
     } catch {}
     setMessages([]);
     setMode("bot");
+    setEscalated(false);
     setUserId(id);
   };
 
@@ -295,11 +367,13 @@ export default function WebChatPage() {
   const firstAgent = guest ? "Agent Hướng dẫn" : "Agent Điều phối";
   // Agent đang phụ trách phiên chat (hiển thị ở header)
   const lastAi = [...messages].reverse().find((m) => m.role === "assistant");
+  // Đang chờ nhân viên: bấm nút chuyển (bot im lặng) hoặc nhắn "gặp nhân viên" (đã tạo phiếu), chưa có nhân viên nhận
+  const waitingStaff = (mode === "staff" && !assignedTo) || (mode === "bot" && escalated);
   const inCharge =
-    mode === "staff"
-      ? assignedTo
-        ? "Nhân viên TechZone"
-        : "Đang chờ nhân viên"
+    mode === "staff" && assignedTo
+      ? "Nhân viên TechZone"
+      : waitingStaff
+        ? "Đang chờ nhân viên"
       : pending
         ? firstAgent
         : lastAi
@@ -371,8 +445,8 @@ export default function WebChatPage() {
             <div className="min-w-0 flex-1">
               <div className="text-[14px] font-semibold text-slate-900 dark:text-slate-100">TechZone hỗ trợ</div>
               <div className="flex items-center gap-1.5 text-[12px] text-slate-500">
-                <span className={`size-1.5 rounded-full ${mode === "staff" && !assignedTo ? "bg-orange-400" : pending ? "animate-pulse bg-blue-500" : "bg-emerald-500"}`} />
-                {mode === "staff" && !assignedTo ? (
+                <span className={`size-1.5 rounded-full ${waitingStaff ? "bg-orange-400" : pending ? "animate-pulse bg-blue-500" : "bg-emerald-500"}`} />
+                {waitingStaff ? (
                   inCharge
                 ) : (
                   <>
@@ -382,6 +456,16 @@ export default function WebChatPage() {
                 )}
               </div>
             </div>
+            {mode === "bot" && !waitingStaff && messages.length > 0 && (
+              <button
+                onClick={handoff}
+                disabled={handingOff || !!pending}
+                title="Chuyển cuộc trò chuyện cho nhân viên (8h–21h)"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-3 text-[12.5px] font-medium text-orange-700 transition hover:bg-orange-100 disabled:opacity-50 dark:border-orange-500/30 dark:bg-orange-500/10 dark:text-orange-200"
+              >
+                <Headset className="size-3.5" /> {handingOff ? "Đang chuyển…" : "Gặp nhân viên"}
+              </button>
+            )}
             {customer ? (
               <Link
                 href="/account"
@@ -431,7 +515,7 @@ export default function WebChatPage() {
               const last = i === messages.length - 1;
               const rating = m.turn_id ? rated[m.turn_id] : undefined;
               // Nút chuyển nhân viên: bot chưa trả lời được, hoặc khách vừa chấm 👎; chỉ ở tin cuối và khi bot còn đang trả lời
-              const offer = last && mode === "bot" && m.role === "assistant" && (!!m.suggest_handoff || rating === "down");
+              const offer = last && mode === "bot" && !escalated && m.role === "assistant" && (!!m.suggest_handoff || rating === "down");
               // Thẻ chuyển giao: khi nhóm agent trả lời khác lượt AI trước đó
               const prevAi = messages.slice(0, i).reverse().find((x) => x.role === "assistant");
               const routed =
@@ -473,6 +557,21 @@ export default function WebChatPage() {
           )}
 
           <div className="shrink-0 border-t border-slate-100 px-4 pb-4 pt-3 dark:border-white/5">
+            {waitingStaff && (
+              <div className="mb-2.5 flex items-center gap-3 rounded-xl border border-orange-200/70 bg-orange-50/70 px-3.5 py-2.5 dark:border-orange-500/20 dark:bg-orange-500/10">
+                <Headset className="size-4 shrink-0 text-orange-600" />
+                <span className="min-w-0 flex-1 text-[12.5px] text-orange-900 dark:text-orange-200">
+                  Đang chờ nhân viên vào hỗ trợ (8h–21h). Đổi ý thì anh/chị có thể huỷ để tiếp tục với trợ lý AI.
+                </span>
+                <button
+                  onClick={cancelHandoff}
+                  disabled={handingOff}
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-orange-200 bg-white px-3 text-[12.5px] font-medium text-orange-700 transition hover:bg-orange-100 disabled:opacity-50 dark:border-orange-500/30 dark:bg-transparent dark:text-orange-200"
+                >
+                  <X className="size-3.5" /> {handingOff ? "Đang huỷ…" : "Huỷ gặp nhân viên"}
+                </button>
+              </div>
+            )}
             {mode === "bot" && !pending && (
               <div className="scroll-thin -mx-1 mb-2.5 flex gap-2 overflow-x-auto px-1 pb-0.5">
                 {(guest ? GUEST_QUICK_REPLIES : QUICK_REPLIES).map((q) => (
@@ -489,13 +588,69 @@ export default function WebChatPage() {
             {error && (
               <div className="mb-2 rounded-lg bg-rose-50 px-3 py-1.5 text-[12.5px] text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">{error}</div>
             )}
+            {attachments.length > 0 && (
+              <div className="mb-2 flex flex-wrap gap-2" aria-live="polite">
+                {attachments.map((a) => (
+                  <div
+                    key={a.key}
+                    title={a.error ?? a.file.name}
+                    className={`relative flex h-14 items-center gap-2 rounded-lg border pl-1 pr-7 text-[12px] ${
+                      a.state === "error"
+                        ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+                        : "border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
+                    }`}
+                  >
+                    {a.preview ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- ảnh xem trước cục bộ (blob:)
+                      <img src={a.preview} alt="" className="size-12 rounded-md object-cover" />
+                    ) : (
+                      <span className="grid size-12 place-items-center rounded-md bg-slate-100 text-[11px] font-medium dark:bg-white/10">Video</span>
+                    )}
+                    <span className="max-w-[140px]">
+                      <span className="block truncate font-medium">{a.file.name}</span>
+                      <span className="flex items-center gap-1">
+                        {a.state === "uploading" && <><Loader2 className="size-3 animate-spin" /> Đang tải lên…</>}
+                        {a.state === "done" && <><Check className="size-3 text-emerald-600" /> Đã nhận · {a.id}</>}
+                        {a.state === "error" && <span className="truncate">{a.error}</span>}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeAttachment(a.key)}
+                      aria-label={`Bỏ ${a.file.name} khỏi tin nhắn`}
+                      className="absolute right-1 top-1 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10"
+                    >
+                      <X className="size-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 send(input);
               }}
-              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-1.5 pl-4 transition focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-500/10 dark:border-white/10 dark:bg-white/[0.03]"
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white p-1.5 pl-2 transition focus-within:border-blue-400 focus-within:ring-4 focus-within:ring-blue-500/10 dark:border-white/10 dark:bg-white/[0.03]"
             >
+              <input
+                ref={fileRef}
+                type="file"
+                accept={EVIDENCE_TYPES.join(",")}
+                multiple
+                hidden
+                onChange={(e) => pickFiles(e.target.files)}
+              />
+              <button
+                type="button"
+                onClick={() => (guest ? setError("Anh/chị đăng nhập để gửi ảnh / video bằng chứng (hoá đơn, sản phẩm lỗi, thùng hàng...).") : fileRef.current?.click())}
+                disabled={!userId || !!pending || attachments.length >= MAX_FILES}
+                title={guest ? "Đăng nhập để gửi ảnh / video" : `Gửi ảnh / video bằng chứng (ảnh ≤ ${MAX_IMAGE_MB}MB, video ≤ ${MAX_VIDEO_MB}MB / 60 giây)`}
+                aria-label="Đính kèm ảnh hoặc video"
+                className="grid size-9 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40 dark:hover:bg-white/10"
+              >
+                <Paperclip className="size-4" />
+              </button>
               <input
                 ref={inputRef}
                 value={input}
@@ -507,7 +662,7 @@ export default function WebChatPage() {
               />
               <button
                 type="submit"
-                disabled={!!pending || !input.trim()}
+                disabled={!!pending || uploading || (!input.trim() && !uploaded.length)}
                 aria-label="Gửi"
                 className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-blue-600 px-4 text-[13.5px] font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-600/50"
               >

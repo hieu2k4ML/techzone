@@ -24,22 +24,49 @@ class ImageError(ValueError):
     pass
 
 
+SAFE_HEADERS = {"X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'"}
+CONTENT_TYPES = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}
+
+
 def static_app():
-    """Phục vụ /media: chỉ file tĩnh, kèm nosniff (trình duyệt không đoán kiểu file) và cache dài (tên file là mã ngẫu nhiên)."""
-    from starlette.staticfiles import StaticFiles
+    """Phục vụ /media: chỉ file ảnh, kèm nosniff (trình duyệt không đoán kiểu file) và cache dài (tên file là mã ngẫu nhiên).
+    STORAGE_BACKEND=local: file tĩnh trên đĩa; s3: đọc từ bucket (bucket không mở công khai)."""
+    from app.blobstore import get_store
+    store = get_store("media")
+    if store.backend == "local":
+        from starlette.staticfiles import StaticFiles
 
-    class MediaFiles(StaticFiles):
-        async def get_response(self, path, scope):
-            resp = await super().get_response(path, scope)
-            resp.headers["X-Content-Type-Options"] = "nosniff"
-            resp.headers["Content-Security-Policy"] = "default-src 'none'"
-            if resp.status_code == 200:
-                resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-            return resp
+        class MediaFiles(StaticFiles):
+            async def get_response(self, path, scope):
+                resp = await super().get_response(path, scope)
+                resp.headers.update(SAFE_HEADERS)
+                if resp.status_code == 200:
+                    resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+                return resp
 
-    d = get_settings().media_dir
-    d.mkdir(parents=True, exist_ok=True)
-    return MediaFiles(directory=d)
+        d = get_settings().media_dir
+        d.mkdir(parents=True, exist_ok=True)
+        return MediaFiles(directory=d)
+
+    from starlette.applications import Starlette
+    from starlette.concurrency import run_in_threadpool
+    from starlette.responses import Response
+    from starlette.routing import Route
+
+    from app.blobstore import BlobNotFound
+
+    async def serve(request):
+        path = request.path_params["path"]
+        ext = path.rsplit(".", 1)[-1].lower()
+        if ext not in CONTENT_TYPES:
+            return Response(status_code=404)
+        try:
+            data = await run_in_threadpool(store.get, path)
+        except BlobNotFound:
+            return Response(status_code=404)
+        return Response(data, media_type=CONTENT_TYPES[ext], headers={**SAFE_HEADERS, "Cache-Control": "public, max-age=31536000, immutable"})
+
+    return Starlette(routes=[Route("/{path:path}", serve)])
 
 
 def sniff(data: bytes) -> str | None:
@@ -53,14 +80,15 @@ def sniff(data: bytes) -> str | None:
     return None
 
 
-def _dir(sku: str) -> Path:
+def _key(sku: str, name: str = "") -> str:
     if not SKU_RE.match(sku):
         raise ImageError("Mã sản phẩm không hợp lệ")
-    return get_settings().media_dir / "products" / sku
+    return f"products/{sku}/{name}" if name else f"products/{sku}"
 
 
 def save(sku: str, data: bytes) -> str:
-    """Lưu ảnh, trả về URL tương đối (/media/products/<SKU>/<tên>)."""
+    """Lưu ảnh (đĩa hoặc S3, app/blobstore.py), trả về URL tương đối (/media/products/<SKU>/<tên>)."""
+    from app.blobstore import get_store
     s = get_settings()
     if not data:
         raise ImageError("File rỗng")
@@ -69,10 +97,8 @@ def save(sku: str, data: bytes) -> str:
     ext = sniff(data)
     if not ext:
         raise ImageError("Chỉ nhận ảnh JPG, PNG hoặc WebP")
-    folder = _dir(sku)
-    folder.mkdir(parents=True, exist_ok=True)
     name = f"{secrets.token_hex(8)}.{ext}"
-    (folder / name).write_bytes(data)
+    get_store("media").put(_key(sku, name), data, CONTENT_TYPES[ext])
     return f"{URL_PREFIX}{sku}/{name}"
 
 
@@ -85,4 +111,5 @@ def owns(sku: str, url: str) -> bool:
 def delete(sku: str, url: str) -> None:
     if not owns(sku, url):
         raise ImageError("Ảnh không thuộc sản phẩm này")
-    (_dir(sku) / url.rsplit("/", 1)[1]).unlink(missing_ok=True)
+    from app.blobstore import get_store
+    get_store("media").delete(_key(sku, url.rsplit("/", 1)[1]))

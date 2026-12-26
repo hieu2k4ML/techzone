@@ -41,7 +41,7 @@ def fake_llm(monkeypatch):
 
 
 def test_stream_reports_progress_then_done(fake_llm):
-    r = client.post("/chat/stream", json={"user_id": "web_stream1", "text": "Đổi trả trong bao lâu?"})
+    r = client.post("/chat/stream", json={"user_id": "web_stream1000", "text": "Đổi trả trong bao lâu?"})
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
     events = parse_sse(r.text)
     kinds = [e for e, _ in events]
@@ -53,7 +53,7 @@ def test_stream_reports_progress_then_done(fake_llm):
     done = events[-1][1]
     assert done["reply"] == "Dạ, sản phẩm được đổi trong 30 ngày ạ." and done["turn_id"]
     # Câu trả lời đã lưu vào hội thoại như POST /chat
-    assert client.get("/chat/web_stream1/messages").json()["messages"][-1]["content"] == done["reply"]
+    assert client.get("/chat/web_stream1000/messages").json()["messages"][-1]["content"] == done["reply"]
 
 
 def test_stream_error_event(monkeypatch, fake_llm):
@@ -63,7 +63,7 @@ def test_stream_error_event(monkeypatch, fake_llm):
         raise RuntimeError("x")
 
     monkeypatch.setattr(runtime, "handle_chat", boom)
-    events = parse_sse(client.post("/chat/stream", json={"user_id": "web_stream2", "text": "hi"}).text)
+    events = parse_sse(client.post("/chat/stream", json={"user_id": "web_stream2000", "text": "hi"}).text)
     assert events[-1] == ("error", {"status": 500, "detail": "Lỗi xử lý: RuntimeError"})
 
 
@@ -75,7 +75,7 @@ def test_stream_rate_limited(monkeypatch, fake_llm):
         raise RateLimited(7)
 
     monkeypatch.setattr(runtime, "handle_chat", limited)
-    ev, data = parse_sse(client.post("/chat/stream", json={"user_id": "web_stream3", "text": "hi"}).text)[-1]
+    ev, data = parse_sse(client.post("/chat/stream", json={"user_id": "web_stream3000", "text": "hi"}).text)[-1]
     assert ev == "error" and data["status"] == 429 and data["retry_after"] == 7
 
 
@@ -100,15 +100,15 @@ def test_bus_publish_from_other_thread():
     b = EventBus()
 
     async def main():
-        with b.subscribe("web_x") as q:
-            assert b.subscribers("web_x") == 1
-            t = threading.Thread(target=b.publish, args=("web_x", {"event": "conversation"}))
+        with b.subscribe("web_x000000000") as q:
+            assert b.subscribers("web_x000000000") == 1
+            t = threading.Thread(target=b.publish, args=("web_x000000000", {"event": "conversation"}))
             t.start()
             t.join()
             return await asyncio.wait_for(q.get(), 2)
 
     assert asyncio.run(main()) == {"event": "conversation"}
-    assert b.subscribers("web_x") == 0  # rời đi thì huỷ đăng ký
+    assert b.subscribers("web_x000000000") == 0  # rời đi thì huỷ đăng ký
 
 
 def test_staff_actions_notify_open_chat(fake_llm):

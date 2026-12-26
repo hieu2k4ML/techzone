@@ -104,7 +104,7 @@ def test_staff_analytics_and_takeover_in_postgres():
     assert p.staff.create(pend, "Chờ", "agent", hash_password("matkhau123"), True)["pending"] is True
     assert p.staff.delete_pending(pend) and not p.staff.delete_pending(uname)  # chỉ xoá được tài khoản chờ duyệt
 
-    user = f"web_test_{uuid.uuid4().hex[:8]}"
+    user = f"web_test_00000{uuid.uuid4().hex[:8]}"
     tid = new_turn_id()
     p.analytics.record_turn({"turn_id": tid, "user_id": user, "channel": "web", "intents": ["refund"], "agents": ["order", "refund"],
                              "escalated": True, "ticket_id": "TK1", "latency_ms": 1234, "failed": False})
@@ -214,3 +214,84 @@ def test_semantic_cache_pgvector(monkeypatch):
         with p.pool.connection() as conn:
             conn.execute("DELETE FROM semantic_cache WHERE model = 'pgtest-model'")
         p.close()
+
+
+def test_payments_repo_and_conditional_order_update():
+    """Giao dịch chỉ chuyển trạng thái một lần; đơn chỉ chuyển sang "paid" một lần (IPN / return / nhân viên cùng lúc)."""
+    from datetime import timedelta
+
+    from app.payments.repo import PostgresPaymentRepo, now_utc
+    from app.persistence import connect_postgres
+
+    p = connect_postgres(URL)
+    repo = PostgresPaymentRepo(p.pool)
+    cust = p.customers.create("Khach Test Thanh Toan", f"09{uuid.uuid4().int % 10**8:08d}", None, "x")
+    order = p.orders.create({"customer_id": cust["customer_id"], "status": "confirmed", "created_at": "2026-11-28T10:00:00",
+                             "items": [], "total": 50_000, "payment_status": "awaiting_payment", "payment_method": "vnpay"})
+    ref = f"{order['order_id']}PTEST{uuid.uuid4().hex[:4].upper()}"
+    try:
+        t = repo.create({"txn_ref": ref, "order_id": order["order_id"], "customer_id": cust["customer_id"], "provider": "vnpay",
+                         "amount": 50_000, "status": "pending", "sandbox": False, "expires_at": now_utc() + timedelta(minutes=15)})
+        assert t["status"] == "pending" and isinstance(t["expires_at"], str)
+        assert repo.settle(ref, "failed", {"result_code": "24", "message": "huỷ"})["status"] == "failed"
+        assert repo.settle(ref, "failed", {}) is None
+        paid = repo.settle(ref, "paid", {"provider_txn_id": "123", "result_code": "00", "raw": {"a": 1}})
+        assert paid["status"] == "paid" and paid["raw"] == {"a": 1}
+        assert repo.settle(ref, "paid", {}) is None
+        assert [x["txn_ref"] for x in repo.by_order(order["order_id"])] == [ref]
+
+        oid = order["order_id"]
+        assert p.orders.update_if(oid, "payment_status", "awaiting_payment", {"payment_status": "paid"})["payment_status"] == "paid"
+        assert p.orders.update_if(oid, "payment_status", "awaiting_payment", {"payment_status": "paid", "x": 1}) is None
+        assert "x" not in p.orders.get(oid)
+
+        # cột đối soát (revision 0003): giao dịch treo cần hỏi cổng, đánh dấu đã hỏi, lọc theo khoảng thời gian
+        ref2 = ref + "B"
+        t2 = repo.create({"txn_ref": ref2, "order_id": oid, "customer_id": cust["customer_id"], "provider": "vnpay", "amount": 50_000,
+                          "status": "pending", "sandbox": False, "expires_at": now_utc() + timedelta(minutes=15),
+                          "gateway_created": "20261128170000"})
+        assert t2["gateway_created"] == "20261128170000" and t2["check_count"] == 0
+        due = lambda: [x["txn_ref"] for x in repo.due_for_check(older_than=now_utc(), checked_before=now_utc() - timedelta(minutes=1), limit=1000)]
+        assert ref2 in due() and ref not in due()
+        repo.mark_checked(ref2, "pending")
+        assert ref2 not in due()  # vừa hỏi xong
+        t2 = repo.get(ref2)
+        assert t2["check_count"] == 1 and t2["check_state"] == "pending" and t2["checked_at"]
+        got = [x["txn_ref"] for x in repo.between(now_utc() - timedelta(minutes=5), now_utc() + timedelta(minutes=1))]
+        assert ref in got and ref2 in got
+
+        rc = p.recons.add({"status": "ok", "created_at": "2026-11-28T01:00:00+00:00", "day": "2026-11-27", "issues": []})
+        try:
+            assert p.recons.get(rc["recon_id"])["day"] == "2026-11-27"
+        finally:
+            with p.pool.connection() as conn:
+                conn.execute("DELETE FROM payment_reconciliations WHERE recon_id = %s", (rc["recon_id"],))
+    finally:
+        with p.pool.connection() as conn:
+            conn.execute("DELETE FROM payments WHERE order_id = %s", (order["order_id"],))
+            conn.execute("DELETE FROM orders WHERE order_id = %s", (order["order_id"],))
+            conn.execute("DELETE FROM customers WHERE customer_id = %s", (cust["customer_id"],))
+        p.close()
+
+
+def test_eval_store_postgres_roundtrip():
+    """Kho kết quả đánh giá trên PostgreSQL: tạo run, lưu / ghi đè case, đếm tiến độ, xoá (dọn sạch sau test)."""
+    from evals.e2e.store import EvalStore
+    store = EvalStore.connect(URL)
+    rid = f"test-{uuid.uuid4().hex[:8]}"
+    try:
+        store.create_run({"run_id": rid, "mode": "offline", "label": "pg test", "dataset_version": "v1", "dataset_hash": "h",
+                          "case_total": 2, "config": {"sample": 1}})
+        rec = {"case_id": "a-001", "category": "ambiguous", "passed": False, "checks": [], "turns": []}
+        store.save_result(rid, rec)
+        store.save_result(rid, {**rec, "passed": True})  # ghi đè cùng case (chấm lại)
+        store.save_result(rid, {**rec, "case_id": "a-002"})
+        assert store.get_run(rid)["case_done"] == 2 and store.done_case_ids(rid) == {"a-001", "a-002"}
+        assert [r["passed"] for r in store.results(rid)] == [True, False]
+        assert [r["case_id"] for r in store.results(rid, passed=False)] == ["a-002"]
+        store.update_run(rid, status="done", summary={"metrics": {"pass_rate": 0.5}}, finished=True)
+        row = next(r for r in store.list_runs() if r["run_id"] == rid)
+        assert row["metrics"] == {"pass_rate": 0.5} and store.get_run(rid)["finished_at"]
+    finally:
+        store.delete_run(rid)
+    assert store.get_run(rid) is None and store.results(rid) == []

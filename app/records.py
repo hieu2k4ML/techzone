@@ -31,15 +31,48 @@ KINDS = {  # kind -> (cột mã, tiền tố)
     "alerts": ("alert_id", "PA"),             # cảnh báo chủ động (app/workflows/proactive.py)
     "knowledge_gaps": ("gap_id", "KG"),       # lỗ hổng tri thức (app/workflows/knowledge_gaps.py)
     "ops_runs": ("run_id", "OP"),             # nhật ký Supervisor vận hành (app/workflows/ops.py)
+    "evidence": ("evidence_id", "EV"),        # bằng chứng ảnh / video khách gửi (app/evidence/)
+    "audit_log": ("audit_id", "AU"),          # nhật ký bảo mật: đăng nhập, quản lý nhân viên, thao tác quản trị, bị từ chối quyền (app/audit.py)
+    "payment_reconciliations": ("recon_id", "RC"),  # báo cáo đối soát thanh toán theo ngày (app/payments/reconcile.py, revision 0003)
 }
+# Các kho có trong revision 0001_baseline. Kho thêm sau này đi qua revision Alembic riêng (vd. audit_log: 0002).
+BASELINE_KINDS = ("tickets", "refund_requests", "action_requests", "cases", "alerts", "knowledge_gaps", "ops_runs", "evidence")
+
+
+def split_ddl(sql: str) -> list[str]:
+    """Tách khối DDL thành từng câu (bỏ dòng chú thích: có thể chứa ';')."""
+    sql = "\n".join(line for line in sql.splitlines() if not line.lstrip().startswith("--"))
+    return [stmt.strip() for stmt in sql.split(";") if stmt.strip()]
 
 
 def run_ddl(conn, sql: str) -> None:
-    """Chạy từng câu một: psycopg không cho nhiều câu lệnh trong một execute (prepared statement)."""
-    sql = "\n".join(line for line in sql.splitlines() if not line.lstrip().startswith("--"))  # chú thích có thể chứa ';'
-    for stmt in sql.split(";"):
-        if stmt.strip():
-            conn.execute(stmt)
+    """Chạy từng câu một: psycopg không cho nhiều câu lệnh trong một execute (prepared statement).
+
+    DB_SCHEMA_MODE=migrations: KHÔNG làm gì. Schema chỉ đổi qua Alembic (migrations/), server kiểm tra DB đã ở revision mới
+    nhất lúc khởi động (app/schema.py). Mặc định "auto": repo tự tạo bảng còn thiếu như trước (tiện cho máy dev / test)."""
+    from app.config import get_settings
+    if get_settings().db_schema_mode == "migrations":
+        return
+    for stmt in split_ddl(sql):
+        conn.execute(stmt)
+
+
+def record_ddl(kind: str) -> str:
+    """DDL của một kho bản ghi (phiếu, hoàn tiền, ca, cảnh báo, bằng chứng...): cột tìm kiếm + toàn bộ bản ghi ở JSONB."""
+    t, idf = kind, KINDS[kind][0]
+    return f"""
+        CREATE SEQUENCE IF NOT EXISTS {t}_seq;
+        CREATE TABLE IF NOT EXISTS {t} (
+            {idf}        TEXT PRIMARY KEY,
+            status       TEXT NOT NULL,
+            customer_id  TEXT,
+            created_at   TEXT NOT NULL,
+            data         JSONB NOT NULL,
+            updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS {t}_status_idx ON {t} (status);
+        CREATE INDEX IF NOT EXISTS {t}_created_at_idx ON {t} (created_at DESC);
+    """
 
 
 def _fmt(prefix: str, n: int) -> str:
@@ -118,21 +151,8 @@ class PostgresRecordRepo:
         self.table = kind
         self.id_field, self.prefix = KINDS[kind]
         self.pool = pool
-        t, idf = self.table, self.id_field
         with pool.connection() as conn:
-            run_ddl(conn, f"""
-                CREATE SEQUENCE IF NOT EXISTS {t}_seq;
-                CREATE TABLE IF NOT EXISTS {t} (
-                    {idf}        TEXT PRIMARY KEY,
-                    status       TEXT NOT NULL,
-                    customer_id  TEXT,
-                    created_at   TEXT NOT NULL,
-                    data         JSONB NOT NULL,
-                    updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
-                );
-                CREATE INDEX IF NOT EXISTS {t}_status_idx ON {t} (status);
-                CREATE INDEX IF NOT EXISTS {t}_created_at_idx ON {t} (created_at DESC);
-            """)
+            run_ddl(conn, record_ddl(kind))
 
     @staticmethod
     def _jsonb(d: dict):

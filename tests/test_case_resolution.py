@@ -92,7 +92,7 @@ def test_cancel_requires_confirmation_in_later_turn(fake):
 def test_unverified_guest_is_asked_for_phone_then_continues(fake):
     c = mk_customer()
     o = mk_order(c["customer_id"], status="delivered", payment="VNPay", items=[("AU-JBL-FLIP6", 1)], delivered_days_ago=2)
-    user = f"web_case_{c['customer_id']}"
+    user = f"web_case_00000{c['customer_id']}"
     fake["router"] = R(["refund"], order_id=o["order_id"], action="refund", reason="change_of_mind", opened=False)
     r1 = chat(user, f"Mình muốn trả đơn {o['order_id']} vì đổi ý")
     assert "số điện thoại" in r1["reply"] and case_of(r1)["status"] == "awaiting_customer"

@@ -44,6 +44,7 @@ export interface TurnTrace {
   escalated: boolean;
   failed: boolean;
   steps?: TraceStep[];
+  trace_url?: string | null; // trace Langfuse của lượt (khi bật tracing)
 }
 
 /** Một bước tool mà agent đã gọi trong lượt */
@@ -61,6 +62,7 @@ export interface Conversation {
   customer_name: string | null;
   mode: Mode;
   assigned_to: string | null;
+  escalated?: boolean; // khách đã yêu cầu gặp nhân viên, chưa ai xử lý xong
   messages: Message[];
 }
 
@@ -238,6 +240,51 @@ export interface Order {
   recipient_phone?: string;
   note?: string | null;
   bank?: BankInstructions; // chỉ có khi đơn đang chờ chuyển khoản
+  // Thanh toán online (VNPay / MoMo)
+  payment?: PaymentSummary | null; // giao dịch gần nhất
+  payment_txn?: string; // giao dịch đã trả tiền cho đơn
+  payment_provider_txn?: string | null; // mã giao dịch phía VNPay / MoMo
+  payment_start?: PaymentStart; // chỉ có ngay sau khi đặt đơn VNPay / MoMo
+  payment_error?: string; // đặt đơn được nhưng chưa tạo được giao dịch ở cổng
+}
+
+export type OnlineProvider = "vnpay" | "momo";
+export type PayMethod = "COD" | "bank_transfer" | OnlineProvider;
+
+export interface PaymentSummary {
+  status: "not_started" | "pending" | "expired" | "paid" | "failed";
+  provider: OnlineProvider | string;
+  txn_ref?: string;
+  message?: string | null;
+  sandbox?: boolean;
+  expires_at?: string;
+  attempts?: number;
+}
+
+export interface PaymentStart {
+  txn_ref: string;
+  provider: OnlineProvider;
+  payment_url: string;
+  expires_at: string;
+  sandbox: boolean;
+}
+
+export interface OnlineMethod {
+  label: string;
+  available: boolean;
+  sandbox: boolean;
+  min_amount: number;
+  max_amount: number;
+}
+
+export interface SandboxTxn {
+  txn_ref: string;
+  order_id: string;
+  provider: OnlineProvider;
+  provider_label: string;
+  amount: number;
+  status: string;
+  expires_at: string;
 }
 
 export interface BankInstructions {
@@ -262,13 +309,15 @@ export interface ShopProduct {
   in_stock: number;
   orderable: boolean;
   images: string[]; // đường dẫn /media/... (ảnh đầu tiên là ảnh đại diện)
+  image_credits?: Record<string, ImageCredit>; // ảnh giấy phép mở: url -> ghi công
 }
 
 export interface ShopOptions {
   cities: string[];
   warehouse_cities: string[];
   delivery: Record<"standard" | "express", string>;
-  payment: Record<"COD" | "bank_transfer", string>;
+  payment: Record<PayMethod, string>;
+  online: Record<OnlineProvider, OnlineMethod>;
   free_shipping_from: number;
   shipping_fee: number;
   express_fee: number;
@@ -284,19 +333,20 @@ export interface Quote {
   missing_for_free_shipping: number;
   city: string;
   delivery: "standard" | "express";
-  payment_method: "COD" | "bank_transfer";
+  payment_method: PayMethod;
   estimated_delivery: string;
   eta_text: string;
   express_available: boolean;
   express_note: string | null;
   cod_available: boolean;
+  online_available: Record<OnlineProvider, boolean>;
 }
 
 export type QuoteIn = {
   items: { sku: string; qty: number }[];
   city: string;
   delivery: "standard" | "express";
-  payment_method: "COD" | "bank_transfer";
+  payment_method: PayMethod;
 };
 
 export type CheckoutIn = QuoteIn & {
@@ -326,11 +376,21 @@ export interface ProductFull extends Product {
   description: string;
   active: boolean;
   images: string[];
+  image_credits?: Record<string, ImageCredit>;
   updated_at: string | null;
   updated_by: string | null;
 }
 
-export type ProductInput = Omit<ProductFull, "active" | "updated_at" | "updated_by" | "images">;
+export type ProductInput = Omit<ProductFull, "active" | "updated_at" | "updated_by" | "images" | "image_credits">;
+
+// Ghi công ảnh lấy từ Wikimedia Commons (CC BY / CC BY-SA bắt buộc ghi tác giả + giấy phép)
+export interface ImageCredit {
+  title: string;
+  author: string;
+  license: string;
+  license_url?: string | null;
+  source: string;
+}
 
 // AI gợi ý trả lời cho nhân viên (POST /admin/conversations/{id}/suggest)
 export type SourceRef = { id: string; source: string; url?: string | null };

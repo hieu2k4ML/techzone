@@ -70,7 +70,7 @@ def test_parse_update():
 def test_split_message_and_ids():
     chunks = telegram.split_message("a" * 5000 + "\n" + "b" * 100)
     assert all(len(c) <= 4096 for c in chunks) and "".join(chunks).replace("\n", "") == "a" * 5000 + "b" * 100
-    assert telegram.chat_id_of("tg_123") == "123" and telegram.chat_id_of("web_1") is None
+    assert telegram.chat_id_of("tg_123") == "123" and telegram.chat_id_of("web_1000000000") is None
 
 
 def test_verify_secret(monkeypatch):
@@ -217,8 +217,8 @@ def test_staff_reply_telegram_failure(bot_api, fake_llm):
 def test_web_chat_cannot_use_telegram_thread(fake_llm):
     client = TestClient(main.app)
     assert client.post("/chat", json={"user_id": "tg_9001", "text": "hi"}).status_code == 422
-    assert client.post("/chat", json={"user_id": "web_abc123", "text": "hi"}).status_code == 200
-    msgs = client.get("/chat/web_abc123/messages").json()["messages"]
+    assert client.post("/chat", json={"user_id": "web_abc1230000", "text": "hi"}).status_code == 200
+    msgs = client.get("/chat/web_abc1230000/messages").json()["messages"]
     assert [m["role"] for m in msgs] == ["user", "assistant"]
     assert client.get("/chat/tg_9001/messages").status_code == 422
 

@@ -11,8 +11,9 @@ Tồn kho theo kho thành phố (stock{thành phố: số}). Mỗi dòng hàng l
 từ kho khác (thời gian giao như tỉnh khác). Trừ kho là thao tác tất cả hoặc không gì cả, khoá dòng sản phẩm trong DB
 (app/products.py adjust_stock), nên hai khách đặt cùng lúc không mua quá số hàng còn. Huỷ đơn chưa giao thì hoàn lại kho.
 
-Chuyển khoản: đơn ở trạng thái thanh toán "awaiting_payment" cho tới khi nhân viên xác nhận đã nhận tiền; huỷ lúc chưa trả
-tiền thì không tạo yêu cầu hoàn tiền (app/actions.py _prepaid).
+Chuyển khoản / VNPay / MoMo: đơn ở trạng thái thanh toán "awaiting_payment" cho tới khi nhận được tiền (chuyển khoản: nhân
+viên xác nhận; VNPay / MoMo: kết quả có chữ ký của cổng, xem app/payments/); huỷ lúc chưa trả tiền thì không tạo yêu cầu
+hoàn tiền (app/actions.py _prepaid).
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ from datetime import datetime, timedelta
 
 from app.config import get_settings
 from app.data_store import get_store
+from app.payments import service as payments
 from app.persistence import get_persistence
 from app.products import OutOfStock
 
@@ -38,7 +40,9 @@ COD_MAX = 50_000_000
 MAX_QTY_PER_LINE = 20
 
 DELIVERY = {"standard": "Giao tiêu chuẩn", "express": "Giao nhanh 2-4 giờ"}
-PAYMENT = {"COD": "Thanh toán khi nhận hàng (COD)", "bank_transfer": "Chuyển khoản ngân hàng / VNPay QR"}
+PAYMENT = {"COD": "Thanh toán khi nhận hàng (COD)", "bank_transfer": "Chuyển khoản ngân hàng",
+           "vnpay": "VNPay (thẻ ATM, Visa/Master, QR ngân hàng)", "momo": "Ví MoMo"}
+PREPAID_METHODS = ("bank_transfer", "vnpay", "momo")  # đơn chờ thanh toán ("awaiting_payment") tới khi nhận được tiền
 SHOPPABLE = ("phone", "laptop", "tablet", "audio", "watch", "accessory")  # phần mềm, thẻ quà tặng: mua tại cửa hàng
 
 
@@ -126,6 +130,8 @@ def quote(items: list[dict], city: str, delivery: str = "standard", payment_meth
     cod_ok = total < COD_MAX
     if payment_method == "COD" and not cod_ok:
         raise CheckoutError("Đơn từ 50.000.000đ không áp dụng thanh toán khi nhận hàng, vui lòng chọn chuyển khoản")
+    if payment_method in payments.PROVIDERS and (why := payments.unusable(payment_method, total)):
+        raise CheckoutError(why)
     eta_date, eta_text = _eta(get_settings().now(), city, delivery, local)
     return {
         "lines": [{k: v for k, v in ln.items() if k != "stock"} | {"line_total": ln["qty"] * ln["unit_price"]} for ln in lines],
@@ -134,6 +140,7 @@ def quote(items: list[dict], city: str, delivery: str = "standard", payment_meth
         "city": city, "delivery": delivery, "payment_method": payment_method,
         "estimated_delivery": eta_date, "eta_text": eta_text,
         "express_available": express_ok, "express_note": express_note, "cod_available": cod_ok,
+        "online_available": {m: payments.unusable(m, total) is None for m in payments.PROVIDERS},
         "allocations": allocations,
     }
 
@@ -169,9 +176,11 @@ def place_order(customer: dict, body: dict) -> dict:
     address = body["address"].strip()
     if body["city"] not in address:
         address = f"{address}, {body['city']}" if body["city"] != OTHER_PROVINCE else address
-    prepay = q["payment_method"] == "bank_transfer"
+    prepay = q["payment_method"] in PREPAID_METHODS
     events = [{"time": now, "event": "Khách đặt hàng trên website"},
-              {"time": now, "event": "Đơn hàng đã được xác nhận" + (", chờ chuyển khoản" if prepay else "")}]
+              {"time": now, "event": "Đơn hàng đã được xác nhận" + (
+                  ", chờ chuyển khoản" if q["payment_method"] == "bank_transfer" else
+                  f", chờ thanh toán qua {payments.PROVIDERS[q['payment_method']]}" if prepay else "")}]
     order = {
         "customer_id": customer["customer_id"], "status": "confirmed", "created_at": now,
         "items": q["lines"], "subtotal": q["subtotal"], "shipping_fee": q["shipping_fee"], "total": q["total"],

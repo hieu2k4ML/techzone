@@ -7,6 +7,7 @@ import { AccountPortal } from "@/components/AccountPortal";
 import { Badge } from "@/components/Badge";
 import { ChatIcon } from "@/components/icons";
 import { BankBox } from "@/components/shop/BankBox";
+import { PayBox } from "@/components/shop/PayBox";
 import { Avatar, useToast } from "@/components/ui";
 import { api, ApiError, customerSession, fmtTime, vnd } from "@/lib/api";
 import { ORDER_STATUS, PAYMENT } from "@/lib/orders";
@@ -99,6 +100,7 @@ export default function AccountPage() {
                     {ORDER_STATUS[o.status]?.label ?? o.status}
                   </Badge>
                   {o.bank && <Badge tone="amber">Chờ chuyển khoản</Badge>}
+                  {o.payment && o.payment_status === "awaiting_payment" && o.status !== "cancelled" && <Badge tone="amber">Chờ thanh toán</Badge>}
                   <span className="min-w-0 flex-1 truncate text-sm text-muted">
                     {o.items.map((it) => `${it.name} ×${it.qty}`).join(", ")}
                   </span>
@@ -120,6 +122,7 @@ export default function AccountPage() {
                       </div>
                     )}
                     {o.bank && <BankBox bank={o.bank} />}
+                    <PayBox order={o} compact />
                     {o.status === "confirmed" && (
                       <button onClick={() => cancel(o)} disabled={cancelling === o.order_id} className="btn-ghost h-8 px-3 text-[12.5px] text-rose-600 disabled:opacity-50">
                         {cancelling === o.order_id ? "Đang huỷ…" : "Huỷ đơn"}

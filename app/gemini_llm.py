@@ -11,11 +11,14 @@ import time
 import logging
 
 import contextvars
+from typing import Any
 
 import httpx
 
 from app.config import get_settings
-from app.tools.base import Tool, ToolContext, ToolError
+from app.observability import pricing, tracing
+from app.tools.base import Tool, ToolContext
+from app.tools.base import execute as execute_tool
 
 log = logging.getLogger(__name__)
 URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -101,21 +104,78 @@ _usage: contextvars.ContextVar[dict | None] = contextvars.ContextVar("gemini_usa
 
 
 def start_usage() -> dict:
-    """Bắt đầu đếm token cho lượt hiện tại; trả về dict được cộng dồn sau mỗi lần gọi Gemini thành công."""
-    d = {"prompt": 0, "output": 0, "total": 0, "calls": 0}
+    """Bắt đầu đếm token cho lượt hiện tại; trả về dict được cộng dồn sau mỗi lần gọi LLM thành công
+    (tổng + theo model + theo vai trò, kèm chi phí ước tính USD)."""
+    d = {"prompt": 0, "output": 0, "total": 0, "calls": 0, "cost_usd": 0.0, "by_model": {}, "by_role": {}}
     _usage.set(d)
     return d
 
 
-def _count_usage(data: dict) -> None:
+def add_usage(model: str, prompt: int, output: int, total: int | None = None) -> dict[str, float]:
+    """Cộng token của một lần gọi vào lượt hiện tại (Gemini và Claude dùng chung). Trả về chi phí ước tính của lần gọi."""
+    cost = pricing.cost_usd(model, prompt, output)
     d = _usage.get()
     if d is None:
-        return
-    um = data.get("usageMetadata") or {}
-    d["prompt"] += int(um.get("promptTokenCount") or 0)
-    d["output"] += int(um.get("candidatesTokenCount") or 0) + int(um.get("thoughtsTokenCount") or 0)
-    d["total"] += int(um.get("totalTokenCount") or 0)
+        return cost
+    total = total if total is not None else prompt + output
+    d["prompt"] += prompt
+    d["output"] += output
+    d["total"] += total
     d["calls"] += 1
+    d["cost_usd"] = round(d["cost_usd"] + cost["total"], 8)
+    for key, name in (("by_model", model), ("by_role", tracing.current_role.get())):
+        b = d[key].setdefault(name, {"calls": 0, "tokens": 0, "cost_usd": 0.0})
+        b["calls"] += 1
+        b["tokens"] += total
+        b["cost_usd"] = round(b["cost_usd"] + cost["total"], 8)
+    return cost
+
+
+def _count_usage(data: dict, model: str = "unknown") -> dict[str, float]:
+    return add_usage(model, *_usage_of(data))
+
+
+def _usage_of(data: dict) -> tuple[int, int, int]:
+    um = data.get("usageMetadata") or {}
+    prompt = int(um.get("promptTokenCount") or 0)
+    output = int(um.get("candidatesTokenCount") or 0) + int(um.get("thoughtsTokenCount") or 0)
+    return prompt, output, int(um.get("totalTokenCount") or 0) or prompt + output
+
+
+def _trace_parts(parts: list[dict]) -> list:
+    out = []
+    for p in parts:
+        if p.get("thought"):
+            continue
+        if "text" in p:
+            out.append(p["text"])
+        elif "functionCall" in p:
+            out.append({"function_call": p["functionCall"].get("name"), "args": p["functionCall"].get("args")})
+        elif "functionResponse" in p:
+            out.append({"function_response": p["functionResponse"].get("name"), "response": p["functionResponse"].get("response")})
+        elif "inlineData" in p:  # ảnh / video bằng chứng: KHÔNG đưa nội dung file vào trace
+            out.append({"media": (p["inlineData"].get("mimeType") or "?"), "omitted": True})
+    return out
+
+
+def _trace_input(body: dict) -> dict:
+    system = "".join(p.get("text", "") for p in (body.get("systemInstruction") or {}).get("parts", []))
+    return {"system": system, "messages": [{"role": c.get("role"), "parts": _trace_parts(c.get("parts") or [])} for c in body.get("contents") or []],
+            "tools": [f["name"] for t in body.get("tools") or [] for f in t.get("functionDeclarations") or []] or None}
+
+
+def _trace_params(body: dict) -> dict:
+    gc = body.get("generationConfig") or {}
+    return {"max_output_tokens": gc.get("maxOutputTokens"), "thinking_level": (gc.get("thinkingConfig") or {}).get("thinkingLevel"),
+            "json_schema": "responseSchema" in gc}
+
+
+def _trace_output(data: dict) -> Any:
+    cands = data.get("candidates") or []
+    if not cands:
+        return {"blocked": (data.get("promptFeedback") or {}).get("blockReason")}
+    parts = _trace_parts((cands[0].get("content") or {}).get("parts") or [])
+    return parts[0] if len(parts) == 1 else parts
 
 
 def _post(model: str, body: dict, retries: int = 1) -> dict:
@@ -133,26 +193,37 @@ def _post(model: str, body: dict, retries: int = 1) -> dict:
     for m in tried:
         delay = 1.5
         for attempt in range(retries + 1):
-            try:
-                with httpx.Client(timeout=httpx.Timeout(s.gemini_timeout, connect=10)) as http:
-                    resp = http.post(URL.format(model=m), headers={"x-goog-api-key": s.gemini_api_key}, json=body)
-            except httpx.HTTPError as e:
-                last = type(e).__name__
-            else:
-                if resp.status_code == 200:
-                    if m != model:
-                        log.info("Gemini: %s không phản hồi, đã dùng model dự phòng %s", model, m)
-                    data = resp.json()
-                    _count_usage(data)
-                    return data
-                if resp.status_code not in RETRY_STATUS:
-                    raise GeminiError(f"Gemini API lỗi {resp.status_code} ({m}): {resp.text[:500]}")
-                last = f"HTTP {resp.status_code}: {resp.text[:200]}"
-                quota = _quota_delay(resp) if resp.status_code == 429 else None
-                if quota:
-                    _cooldown[m] = time.monotonic() + quota
-                    log.warning("Gemini (%s) hết quota, tạm bỏ qua model này %.0f phút", m, quota / 60)
-                    break  # thử lại vô ích: sang model dự phòng ngay
+            # Mỗi lần gọi (kể cả thử lại / model dự phòng) là một generation trong trace
+            with tracing.observe(f"llm.{tracing.current_role.get()}", as_type="generation", model=m, input=_trace_input(body),
+                                 model_parameters=_trace_params(body),
+                                 metadata={"requested_model": model, "attempt": attempt + 1, "fallback": m != model}) as gen:
+                try:
+                    with httpx.Client(timeout=httpx.Timeout(s.gemini_timeout, connect=10)) as http:
+                        resp = http.post(URL.format(model=m), headers={"x-goog-api-key": s.gemini_api_key}, json=body)
+                except httpx.HTTPError as e:
+                    last = type(e).__name__
+                    gen.update(level="ERROR", status_message=last)
+                else:
+                    if resp.status_code == 200:
+                        if m != model:
+                            log.info("Gemini: %s không phản hồi, đã dùng model dự phòng %s", model, m)
+                        data = resp.json()
+                        prompt, output, total = _usage_of(data)
+                        cost = add_usage(m, prompt, output, total)
+                        redact = tracing.current_role.get() in tracing.REDACT_OUTPUT_ROLES  # vd. nội dung đọc từ hoá đơn của khách
+                        gen.update(output="[đã lược]" if redact else _trace_output(data),
+                                   usage_details={"input": prompt, "output": output, "total": total},
+                                   cost_details=cost)
+                        return data
+                    gen.update(level="ERROR", status_message=f"HTTP {resp.status_code}: {resp.text[:300]}")
+                    if resp.status_code not in RETRY_STATUS:
+                        raise GeminiError(f"Gemini API lỗi {resp.status_code} ({m}): {resp.text[:500]}")
+                    last = f"HTTP {resp.status_code}: {resp.text[:200]}"
+                    quota = _quota_delay(resp) if resp.status_code == 429 else None
+                    if quota:
+                        _cooldown[m] = time.monotonic() + quota
+                        log.warning("Gemini (%s) hết quota, tạm bỏ qua model này %.0f phút", m, quota / 60)
+                        break  # thử lại vô ích: sang model dự phòng ngay
             log.warning("Gemini (%s) lỗi tạm thời [%s] (lần %d)", m, last, attempt + 1)
             if attempt < retries:
                 time.sleep(delay)
@@ -192,6 +263,22 @@ def structured(*, model: str, system: str, messages: list[dict], schema: dict, t
         raise GeminiError(f"Gemini trả JSON không hợp lệ: {text[:200]}") from e
 
 
+def structured_parts(*, model: str, system: str, parts: list[dict], schema: dict, thinking_level: str = "low",
+                     max_tokens: int = 4000) -> dict:
+    """Như structured() nhưng nội dung gồm nhiều phần (chữ + ảnh inlineData) trong một lượt user: dùng cho phân tích ảnh."""
+    body = {
+        "systemInstruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": parts}],
+        "generationConfig": {"maxOutputTokens": max_tokens, "responseMimeType": "application/json",
+                             "responseSchema": to_gemini_schema(schema), "thinkingConfig": {"thinkingLevel": thinking_level}},
+    }
+    text = _text(_first_content(_post(model, body)))
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError as e:
+        raise GeminiError(f"Gemini trả JSON không hợp lệ: {text[:200]}") from e
+
+
 def run_tool_loop(*, model: str, system: str, messages: list[dict], tools: list[Tool], ctx: ToolContext,
                   max_steps: int, thinking_level: str = "low", max_tokens: int = 8000) -> tuple[str, list[dict]]:
     by_name = {t.name: t for t in tools}
@@ -214,18 +301,7 @@ def run_tool_loop(*, model: str, system: str, messages: list[dict], tools: list[
         responses = []
         for call in calls:
             name, args = call["name"], call.get("args") or {}
-            tool = by_name.get(name)
-            try:
-                if tool is None:
-                    raise ToolError(f"Tool {name} không tồn tại.")
-                # tool của ta yêu cầu đủ mọi tham số: điền None cho tham số Gemini bỏ qua
-                full_args = {k: args.get(k) for k in tool.properties}
-                output, is_error = tool.run(ctx, full_args), False
-            except ToolError as e:
-                output, is_error = str(e), True
-            except Exception as e:
-                log.exception("Tool %s failed", name)
-                output, is_error = f"Lỗi hệ thống khi chạy {name}: {type(e).__name__}", True
+            output, is_error = execute_tool(by_name, ctx, name, args, fill_missing=True)
             trace.append({"tool": name, "input": args, "output": output, "is_error": is_error})
             fr = {"name": name, "response": {"error": output} if is_error else {"result": output}}
             if call.get("id"):

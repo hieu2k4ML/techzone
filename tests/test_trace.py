@@ -12,7 +12,20 @@ def test_count_usage_accumulates_per_turn():
     gemini_llm._count_usage({"usageMetadata": {"promptTokenCount": 100, "candidatesTokenCount": 20, "thoughtsTokenCount": 5, "totalTokenCount": 125}})
     gemini_llm._count_usage({"usageMetadata": {"promptTokenCount": 10, "candidatesTokenCount": 2, "totalTokenCount": 12}})
     gemini_llm._count_usage({})  # phản hồi không có usageMetadata: vẫn tính 1 lần gọi
-    assert u == {"prompt": 110, "output": 27, "total": 137, "calls": 3}
+    assert {k: u[k] for k in ("prompt", "output", "total", "calls")} == {"prompt": 110, "output": 27, "total": 137, "calls": 3}
+
+
+def test_usage_cost_by_model_and_role(monkeypatch):
+    from app.config import get_settings
+    from app.observability import tracing
+    monkeypatch.setattr(get_settings(), "model_prices_json", '{"default": [1.0, 2.0], "m-cheap": [0.1, 0.4]}')
+    u = gemini_llm.start_usage()
+    with tracing.role("router"):
+        gemini_llm.add_usage("m-cheap-001", 1_000_000, 500_000)  # tiền tố khớp "m-cheap"
+    with tracing.role("supervisor"):
+        gemini_llm.add_usage("khac", 1000, 1000)                # không có trong bảng: giá "default"
+    assert u["cost_usd"] == round(0.1 + 0.2 + 0.001 + 0.002, 8)
+    assert u["by_model"]["m-cheap-001"]["calls"] == 1 and u["by_role"]["supervisor"]["tokens"] == 2000
 
 
 def test_staff_conversation_has_trace_customer_api_does_not(monkeypatch):
@@ -26,7 +39,7 @@ def test_staff_conversation_has_trace_customer_api_does_not(monkeypatch):
 
     monkeypatch.setattr(llm, "structured", structured)
     monkeypatch.setattr(llm, "run_tool_loop", lambda **kw: ("draft", []))
-    user = "web_trace1"
+    user = "web_trace10000"
     assert client.post("/chat", json={"user_id": user, "text": "Đổi trả mấy ngày?"}).status_code == 200
 
     bot = [m for m in client.get(f"/admin/conversations/{user}").json()["messages"] if m["role"] == "assistant"][-1]

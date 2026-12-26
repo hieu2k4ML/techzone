@@ -87,7 +87,7 @@ def test_supervisor_mentions_open_issue_once(fake_llm):
 
 # ------------------------------------------------------------------ Root Cause
 def _turn(i, **kw):
-    get_persistence().analytics.record_turn({"turn_id": f"rca{i}-{datetime.now().timestamp()}", "user_id": "web_rca", "channel": "web",
+    get_persistence().analytics.record_turn({"turn_id": f"rca{i}-{datetime.now().timestamp()}", "user_id": "web_rca0000000", "channel": "web",
                                              "intents": ["policy_faq"], "agents": [], "escalated": False, "latency_ms": 10, **kw})
 
 
@@ -97,7 +97,7 @@ def test_root_cause_groups_product_defects_and_bot_failures():
     for _ in range(3):
         o = mk_order(c["customer_id"], status="delivered", items=[("TB-SS-TABS10", 1)], delivered_days_ago=4)
         store.add_ticket({"type": "tech_support", "customer_id": c["customer_id"], "order_id": o["order_id"], "product_sku": "TB-SS-TABS10",
-                          "summary": "Máy tính bảng tự khởi động lại", "status": "open", "created_at": get_settings().now().isoformat()})
+                          "summary": "Máy tính bảng tự khởi động lại", "status": "open", "created_at": root_cause.effective_now().isoformat()})
     for i in range(3):
         _turn(i, failed=True, errors=["router:router_failed"])
     report = root_cause.analyze(days=7, use_llm=False)
@@ -111,7 +111,7 @@ def test_root_cause_groups_product_defects_and_bot_failures():
 # ------------------------------------------------------------------ Knowledge gaps
 def test_knowledge_gap_discovery_and_dedupe():
     for i, q in enumerate(["Có giao hàng sang Campuchia không?", "Shop có ship đi Campuchia không ạ", "Giao hàng quốc tế sang Campuchia được không"]):
-        get_persistence().analytics.record_turn({"turn_id": f"kg{i}-{datetime.now().timestamp()}", "user_id": "web_kg", "channel": "web",
+        get_persistence().analytics.record_turn({"turn_id": f"kg{i}-{datetime.now().timestamp()}", "user_id": "web_kg00000000", "channel": "web",
                                                  "intents": ["policy_faq"], "agents": ["rag"], "escalated": False, "latency_ms": 5,
                                                  "question": q, "answered": False})
     out = knowledge_gaps.discover(days=1)
@@ -124,7 +124,7 @@ def test_knowledge_gap_discovery_and_dedupe():
 
 
 def test_data_lookup_questions_are_not_gaps():
-    get_persistence().analytics.record_turn({"turn_id": f"kgx-{datetime.now().timestamp()}", "user_id": "web_kg2", "channel": "web",
+    get_persistence().analytics.record_turn({"turn_id": f"kgx-{datetime.now().timestamp()}", "user_id": "web_kg20000000", "channel": "web",
                                              "intents": ["order_status"], "agents": ["order"], "escalated": False, "latency_ms": 5,
                                              "question": "Đơn DH10023 của em xoay vòng mãi", "answered": False})
     assert not any("DH10023" in i["question"] for i in knowledge_gaps.signals(days=1))

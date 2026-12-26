@@ -45,7 +45,13 @@ def _session_info(state: SupportState) -> str:
         who = f"Khách đã xác thực: {get_store().customer_name(cid)} (mã {cid})."
     else:
         who = "Khách CHƯA xác thực (cần SĐT đặt hàng khi tra cứu đơn)."
-    return f"Thời điểm hiện tại: {s.now():%Y-%m-%d %H:%M}. {who}"
+    try:  # bằng chứng ảnh / video khách đã gửi trong hội thoại (mã + loại + trạng thái đối chiếu), chi tiết qua tool get_evidence
+        from app.evidence.service import context_line
+        evidence = context_line(state.get("channel_user_id"))
+    except Exception:
+        log.exception("Không đọc được bằng chứng của hội thoại")
+        evidence = ""
+    return f"Thời điểm hiện tại: {s.now():%Y-%m-%d %H:%M}. {who}{evidence}"
 
 
 def _last_user_text(state: SupportState) -> str:

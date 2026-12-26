@@ -89,7 +89,7 @@ def test_login_rate_limit(monkeypatch):
 
 # ------------------------------------------------------------------ tiếp quản
 def test_takeover_pauses_bot_and_release_resumes(fake_llm):
-    user = "web_takeover1"
+    user = "web_takeover10"
     r = client.post("/chat", json={"user_id": user, "text": "Còn iPhone không?"}).json()
     assert r["reply"] == "Dạ còn hàng ạ" and not r["paused"] and r["turn_id"]
 
@@ -105,11 +105,33 @@ def test_takeover_pauses_bot_and_release_resumes(fake_llm):
 
     assert client.post(f"/admin/conversations/{user}/release").json()["mode"] == "bot"
     assert client.post("/chat", json={"user_id": user, "text": "Giá bao nhiêu?"}).json()["reply"] == "Dạ còn hàng ạ"
-    assert client.post("/admin/conversations/web_chua_co/takeover").status_code == 404
+    assert client.post("/admin/conversations/web_chua_co000/takeover").status_code == 404
+
+
+def test_release_clears_escalated_and_customer_can_cancel_handoff(fake_llm):
+    user = "web_handoff_cancel"
+    client.post("/chat", json={"user_id": user, "text": "hi"})
+    rows = get_persistence().conversations
+
+    # Nhân viên trả lời rồi trả lại cho bot: hết "cần người hỗ trợ"
+    rows.touch(user, channel="web", customer_id=None, last_message="x", last_role="user", message_count=2, escalated=True)
+    client.post("/admin/reply", json={"user_id": user, "text": "ok nhé"})
+    conv = client.post(f"/admin/conversations/{user}/release").json()
+    assert conv["mode"] == "bot" and conv["escalated"] is False
+
+    # Khách bấm chuyển nhân viên rồi đổi ý: bot trả lời lại, phiếu được đóng
+    ticket = client.post(f"/chat/{user}/handoff").json()["ticket_id"]
+    conv = client.post(f"/chat/{user}/handoff/cancel").json()
+    assert conv["mode"] == "bot" and not conv["escalated"] and "huỷ" in conv["messages"][-1]["content"]
+    assert next(t for t in client.get("/admin/tickets").json() if t["ticket_id"] == ticket)["status"] == "resolved"
+
+    # Nhân viên đã nhận thì không huỷ được
+    client.post(f"/admin/conversations/{user}/takeover")
+    assert client.post(f"/chat/{user}/handoff/cancel").status_code == 409
 
 
 def test_staff_reply_takes_over_and_records_actor(fake_llm):
-    user = "web_takeover2"
+    user = "web_takeover20"
     client.post("/chat", json={"user_id": user, "text": "hi"})
     conv = client.post("/admin/reply", json={"user_id": user, "text": "Chào anh"}).json()
     assert conv["mode"] == "staff" and conv["messages"][-1]["staff_name"] == "Quản trị viên"
@@ -122,13 +144,13 @@ def test_staff_reply_takes_over_and_records_actor(fake_llm):
 
 # ------------------------------------------------------------------ đánh giá + thống kê
 def test_feedback_and_analytics(fake_llm):
-    user = "web_feedback1"
+    user = "web_feedback10"
     t1 = client.post("/chat", json={"user_id": user, "text": "a"}).json()["turn_id"]
     t2 = client.post("/chat", json={"user_id": user, "text": "b"}).json()["turn_id"]
     assert client.post(f"/chat/{user}/feedback", json={"turn_id": t1, "rating": "up"}).status_code == 200
     assert client.post(f"/chat/{user}/feedback", json={"turn_id": t2, "rating": "down", "comment": "chưa đúng ý"}).status_code == 200
     # Không chấm hộ hội thoại khác, không chấm lượt không tồn tại
-    assert client.post("/chat/web_other/feedback", json={"turn_id": t1, "rating": "down"}).status_code == 404
+    assert client.post("/chat/web_other00000/feedback", json={"turn_id": t1, "rating": "down"}).status_code == 404
     assert client.post(f"/chat/{user}/feedback", json={"turn_id": "nope", "rating": "up"}).status_code == 404
 
     msgs = client.get(f"/chat/{user}/messages").json()["messages"]
@@ -175,7 +197,7 @@ def test_chat_rate_limited(fake_llm, monkeypatch):
     monkeypatch.setattr(get_settings(), "rate_limit_user_per_minute", 2)
     limiter = MemoryRateLimiter()
     monkeypatch.setattr("app.runtime.get_limiter", lambda: limiter)
-    user = "web_spammer"
+    user = "web_spammer000"
     codes = [client.post("/chat", json={"user_id": user, "text": "x"}).status_code for _ in range(3)]
     assert codes == [200, 200, 429]
     r = client.post("/chat", json={"user_id": user, "text": "x"})

@@ -1,0 +1,164 @@
+# Production: Caddy (HTTPS tự động) -> web (Next.js) + api (FastAPI), PostgreSQL + pgvector, Redis, MinIO, backup hằng ngày.
+#
+#   cp deploy/.env.prod.example .env.prod   # điền DOMAIN, mật khẩu, khoá (chmod 600, KHÔNG commit)
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#
+# Chỉ Caddy mở cổng ra ngoài (80/443). api chạy với DB_SCHEMA_MODE=migrations: service "migrate" chạy Alembic xong api mới khởi động.
+# Xem deploy/README.md: cập nhật phiên bản, backup / restore, khoá bí mật.
+name: techzone
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "20m", max-file: "5" }
+
+x-api-env: &api-env
+  DATABASE_URL: postgresql://${POSTGRES_USER:-support}:${POSTGRES_PASSWORD:?đặt POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-support}
+  REDIS_URL: redis://:${REDIS_PASSWORD:?đặt REDIS_PASSWORD}@redis:6379/0
+  DB_SCHEMA_MODE: migrations
+  STORAGE_BACKEND: s3
+  S3_ENDPOINT: minio:9000
+  S3_ACCESS_KEY: ${MINIO_ROOT_USER:-techzone}
+  S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?đặt MINIO_ROOT_PASSWORD}
+  S3_BUCKET: techzone
+  PUBLIC_API_URL: https://${DOMAIN:?đặt DOMAIN}/api
+  FRONTEND_URL: https://${DOMAIN}
+  FRONTEND_ORIGINS: https://${DOMAIN}
+  LOG_FORMAT: json
+  PAYMENT_SANDBOX: ${PAYMENT_SANDBOX:-false}
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+    logging: *logging
+
+  web:
+    image: ${WEB_IMAGE:-techzone-web:latest}
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_URL: https://${DOMAIN}/api
+    restart: unless-stopped
+    logging: *logging
+
+  api:
+    image: ${API_IMAGE:-techzone-api:latest}
+    build: .
+    env_file:
+      - path: .env.prod
+        required: false   # thiếu file thì compose vẫn báo lỗi rõ qua các biến :? bắt buộc
+    environment:
+      <<: *api-env
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health/ready"]
+      interval: 15s
+      timeout: 5s
+      start_period: 90s
+      retries: 4
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    logging: *logging
+
+  # Chạy Alembic tới revision mới nhất rồi thoát (mỗi lần `up` / deploy). Chỉ thêm bảng / cột, không xoá dữ liệu.
+  migrate:
+    image: ${API_IMAGE:-techzone-api:latest}
+    build: .
+    env_file:
+      - path: .env.prod
+        required: false   # thiếu file thì compose vẫn báo lỗi rõ qua các biến :? bắt buộc
+    command: ["python", "scripts/migrate.py"]
+    restart: "no"
+    environment:
+      <<: *api-env
+      RAG_BUILD_INDEX: "false"
+      PAYMENT_RECONCILE: "false"
+      OPS_AUTOPILOT: "false"
+    depends_on:
+      postgres: { condition: service_healthy }
+    logging: *logging
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-support}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-support}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    shm_size: 256mb
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: *logging
+
+  minio:
+    image: cgr.dev/chainguard/minio
+    restart: unless-stopped
+    entrypoint: sh
+    command: -c 'mkdir -p /data/techzone && minio server --address ":9000" --console-address ":9001" /data'
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-techzone}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes: [minio_data:/data]
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    logging: *logging
+
+  # Backup hằng ngày vào ./backups/prod: pg_dump (định dạng custom) + nén dữ liệu MinIO. Không tự xoá bản nào.
+  backup:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    entrypoint: ["sh", "/deploy/backup.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-support}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-support}
+      BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+    volumes:
+      - ./deploy:/deploy:ro
+      - ./backups/prod:/backups
+      - minio_data:/minio:ro
+    depends_on:
+      postgres: { condition: service_healthy }
+    logging: *logging
+
+volumes:
+  pgdata:
+  redisdata:
+  minio_data:
+  caddy_data:
+  caddy_config:

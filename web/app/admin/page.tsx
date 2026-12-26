@@ -7,6 +7,10 @@ import { AnalyticsPanel } from "@/components/AnalyticsPanel";
 import { Badge, type Tone } from "@/components/Badge";
 import { ConversationPanel } from "@/components/ConversationPanel";
 import { ChatIcon, InboxIcon, MoneyIcon, RefreshIcon, SparkIcon, TelegramIcon, TicketIcon, UserIcon } from "@/components/icons";
+import { EvalPanel } from "@/components/evals/EvalPanel";
+import { EvidencePanel } from "@/components/evidence/EvidencePanel";
+import { AuditPanel } from "@/components/AuditPanel";
+import { PaymentsPanel } from "@/components/PaymentsPanel";
 import { ComplaintClustersPanel } from "@/components/insights/ComplaintClustersPanel";
 import { JourneyPanel } from "@/components/insights/JourneyPanel";
 import { KnowledgeGraphPanel } from "@/components/insights/KnowledgeGraphPanel";
@@ -27,7 +31,7 @@ import type { ConversationSummary, RefundRequest, Staff, Stats, Ticket, TicketSt
 
 type Tab = "tickets" | "refunds" | "conversations" | "orders" | "products" | "customers" | "analytics" | "staff"
   | "approvals" | "cases" | "proactive" | "rca" | "gaps" | "supervisor"
-  | "priority" | "graph" | "journey" | "clusters" | "satisfaction";
+  | "priority" | "graph" | "journey" | "clusters" | "satisfaction" | "evals" | "evidence" | "audit" | "payments";
 // Nhóm "AI vận hành": các workflow / capability mà Supervisor gọi
 const OPS_TABS: Tab[] = ["approvals", "cases", "proactive", "rca", "gaps", "supervisor"];
 // Nhóm "Phân tích khách hàng" (app/insights): Knowledge Graph, hành trình ý định, giá trị + ưu tiên, cụm khiếu nại, hài lòng
@@ -143,11 +147,14 @@ function Dashboard({ me }: { me: Staff }) {
     { key: "refunds", label: "Hoàn tiền", count: refunds.length, icon: MoneyIcon },
     { key: "conversations", label: "Hội thoại", count: conversations.length, icon: ChatIcon },
     { key: "orders", label: "Đơn hàng", icon: InboxIcon },
+    { key: "payments", label: "Thanh toán & đối soát", icon: MoneyIcon },
     { key: "products", label: "Sản phẩm", icon: InboxIcon },
     { key: "customers", label: "Khách hàng", icon: UserIcon },
+    { key: "evidence", label: "Bằng chứng", icon: InboxIcon },
     { key: "analytics", label: "Thống kê", icon: SparkIcon },
     ...(me.role === "admin"
-      ? [{ key: "staff" as Tab, label: "Nhân viên", icon: UserIcon, count: stats?.pending_staff ? stats.pending_staff : undefined }]
+      ? [{ key: "staff" as Tab, label: "Nhân viên", icon: UserIcon, count: stats?.pending_staff ? stats.pending_staff : undefined },
+         { key: "audit" as Tab, label: "Nhật ký bảo mật", icon: TicketIcon }]
       : []),
     { key: "approvals", label: "Phê duyệt", icon: TicketIcon, count: stats?.pending_approvals || undefined },
     { key: "cases", label: "Ca tự động", icon: ChatIcon, count: stats?.open_cases || undefined },
@@ -160,6 +167,7 @@ function Dashboard({ me }: { me: Staff }) {
     { key: "journey", label: "Hành trình ý định", icon: ChatIcon },
     { key: "clusters", label: "Cụm khiếu nại", icon: InboxIcon },
     { key: "satisfaction", label: "Dự báo hài lòng", icon: UserIcon },
+    { key: "evals", label: "Đánh giá AI", icon: SparkIcon },
   ];
 
   const logout = () => {
@@ -183,7 +191,7 @@ function Dashboard({ me }: { me: Staff }) {
             <span className="flex-1">Mở Workspace</span>
             <span aria-hidden>→</span>
           </Link>
-          {tabs.filter((t) => !OPS_TABS.includes(t.key) && !INSIGHT_TABS.includes(t.key)).map((t) => (
+          {tabs.filter((t) => !OPS_TABS.includes(t.key) && !INSIGHT_TABS.includes(t.key) && t.key !== "evals").map((t) => (
             <SideItem key={t.key} t={t} active={t.key === tab} onClick={() => setTab(t.key)} />
           ))}
           <div className="px-2.5 pb-1 pt-4 text-[11px] font-medium uppercase tracking-[0.06em] text-muted">AI vận hành</div>
@@ -192,6 +200,10 @@ function Dashboard({ me }: { me: Staff }) {
           ))}
           <div className="px-2.5 pb-1 pt-4 text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Phân tích khách hàng</div>
           {tabs.filter((t) => INSIGHT_TABS.includes(t.key)).map((t) => (
+            <SideItem key={t.key} t={t} active={t.key === tab} onClick={() => setTab(t.key)} />
+          ))}
+          <div className="px-2.5 pb-1 pt-4 text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Chất lượng AI</div>
+          {tabs.filter((t) => t.key === "evals").map((t) => (
             <SideItem key={t.key} t={t} active={t.key === tab} onClick={() => setTab(t.key)} />
           ))}
         </nav>
@@ -238,7 +250,11 @@ function Dashboard({ me }: { me: Staff }) {
 
         <div className={`mt-5 grid items-start gap-5 ${openUser ? "xl:grid-cols-[minmax(0,1fr)_440px]" : ""}`}>
           <div key={tab} className="card scroll-thin min-w-0 overflow-x-auto animate-fade-up">
-            {tab === "approvals" ? (
+            {tab === "evidence" ? (
+              <EvidencePanel />
+            ) : tab === "evals" ? (
+              <EvalPanel isAdmin={me?.role === "admin"} />
+            ) : tab === "approvals" ? (
               <ApprovalsPanel onChanged={load} />
             ) : tab === "cases" ? (
               <CasesPanel />
@@ -268,6 +284,10 @@ function Dashboard({ me }: { me: Staff }) {
               <CustomersPanel />
             ) : tab === "analytics" ? (
               <AnalyticsPanel />
+            ) : tab === "audit" ? (
+              <AuditPanel />
+            ) : tab === "payments" ? (
+              <PaymentsPanel isAdmin={me.role === "admin"} />
             ) : tab === "staff" ? (
               <StaffPanel me={me} onChanged={load} />
             ) : !loaded ? (

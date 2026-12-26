@@ -137,6 +137,7 @@ class OrderRepo(Protocol):
     def by_customer(self, customer_id: str, limit: int = 50) -> list[dict]: ...
     def create(self, order: dict) -> dict: ...
     def update(self, order_id: str, changes: dict) -> dict | None: ...
+    def update_if(self, order_id: str, field: str, expected: str, changes: dict) -> dict | None: ...
     def list(self, limit: int = 500) -> list[dict]: ...
 
 
@@ -166,6 +167,15 @@ class MemoryOrderRepo:
         with self._lock:
             r = self._rows.get(order_id)
             if not r:
+                return None
+            r.update(changes)
+            return dict(r)
+
+    def update_if(self, order_id, field, expected, changes):
+        """Cập nhật chỉ khi data[field] == expected (đổi trạng thái thanh toán đúng một lần). None nếu không khớp."""
+        with self._lock:
+            r = self._rows.get(order_id)
+            if not r or r.get(field) != expected:
                 return None
             r.update(changes)
             return dict(r)
@@ -223,6 +233,14 @@ class PostgresOrderRepo:
         with self.pool.connection() as conn:
             row = conn.execute("UPDATE orders SET data = data || %s, status = COALESCE(%s, status), updated_at = now() "
                                "WHERE order_id = %s RETURNING data", (self._jsonb(changes), changes.get("status"), order_id)).fetchone()
+        return row["data"] if row else None
+
+    def update_if(self, order_id, field, expected, changes):
+        """Cập nhật chỉ khi data->>field = expected, trong một câu UPDATE (an toàn khi nhiều worker / IPN đến cùng lúc)."""
+        with self.pool.connection() as conn:
+            row = conn.execute("UPDATE orders SET data = data || %s, status = COALESCE(%s, status), updated_at = now() "
+                               "WHERE order_id = %s AND data->>%s = %s RETURNING data",
+                               (self._jsonb(changes), changes.get("status"), order_id, field, expected)).fetchone()
         return row["data"] if row else None
 
     def list(self, limit=500):

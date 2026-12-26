@@ -204,6 +204,11 @@ function TraceLine({ t, turnId }: { t: TurnTrace; turnId?: string | null }) {
           error
         </span>
       )}
+      {t.trace_url && (
+        <a href={t.trace_url} target="_blank" rel="noopener noreferrer" className="text-[var(--active)] hover:underline">
+          trace ↗
+        </a>
+      )}
     </div>
   );
 }

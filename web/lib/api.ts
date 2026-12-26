@@ -1,4 +1,7 @@
 import type { ComplaintsOut, Forecast, GraphHit, GraphOut, JourneyDetail, JourneyOverview, PriorityOut, SatisfactionOut, ValueOverview } from "@/lib/insights";
+import type { EvalCaseBrief, EvalCaseDetail, EvalCompare, EvalRun } from "@/lib/evals";
+import type { EvidenceDetail, EvidenceRow } from "@/lib/evidence";
+import type { AuditRow } from "@/components/AuditPanel";
 import type { ActionRequest, Alert, CacheStats, Capability, Case, Counterfactual, KnowledgeGap, OpsDecision, OpsRun, PermissionMatrix, RcaReport } from "@/lib/ops";
 import type {
   Analytics,
@@ -11,10 +14,13 @@ import type {
   CustomerLoginOut,
   HandoffOut,
   LoginOut,
+  OnlineProvider,
   Order,
   OrderStatus,
+  PaymentStart,
   Product,
   ProductFull,
+  SandboxTxn,
   ProductInput,
   Quote,
   QuoteIn,
@@ -150,6 +156,27 @@ async function request<T>(path: string, init?: RequestInit & { auth?: boolean; a
   return res.json() as Promise<T>;
 }
 
+/** Gửi một file (thân request = nội dung file) cho khách đã đăng nhập: ảnh / video bằng chứng. */
+export function uploadEvidence(file: File, params: { order_id?: string; purpose?: string; caption?: string } = {}) {
+  const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]);
+  return request<EvidenceUpload>(`/customer/evidence${q.toString() ? `?${q}` : ""}`, {
+    method: "POST",
+    body: file,
+    as: "customer",
+    headers: { "Content-Type": "application/octet-stream", "X-Filename": encodeURIComponent(file.name).slice(0, 100) },
+  });
+}
+
+export type EvidenceUpload = {
+  evidence_id: string;
+  status: string;
+  type: string | null;
+  summary: string | null;
+  missing: string[];
+  duplicate: boolean;
+  files: { kind: "image" | "video"; url: string; thumb_url: string | null }[];
+};
+
 // ------------------------------------------------------------------ Server-Sent Events (đọc bằng fetch để gửi được header Authorization)
 export type SseEvent = { event: string; data: Record<string, unknown> };
 
@@ -257,6 +284,7 @@ export const api = {
   feedback: (userId: string, turn_id: string, rating: "up" | "down", comment?: string) =>
     request(`/chat/${encodeURIComponent(userId)}/feedback`, { method: "POST", body: json({ turn_id, rating, comment }) }),
   handoff: (userId: string) => request<HandoffOut>(`/chat/${encodeURIComponent(userId)}/handoff`, { method: "POST" }),
+  cancelHandoff: (userId: string) => request<Conversation>(`/chat/${encodeURIComponent(userId)}/handoff/cancel`, { method: "POST" }),
   channels: () => request<Channels>("/channels"),
   health: () => request<{ ok: boolean }>("/health"),
   products: () => request<Product[]>("/products"),
@@ -270,6 +298,14 @@ export const api = {
   customerOrders: () => cust<Order[]>("/customer/orders"),
   customerOrder: (id: string) => cust<Order>(`/customer/orders/${encodeURIComponent(id)}`),
   placeOrder: (body: CheckoutIn) => cust<Order>("/customer/orders", { method: "POST", body: json(body) }),
+  payOrder: (id: string, provider: OnlineProvider) =>
+    cust<PaymentStart>(`/customer/orders/${encodeURIComponent(id)}/pay`, { method: "POST", body: json({ provider }) }),
+  sandboxTxn: (txn: string) => cust<SandboxTxn>(`/payments/sandbox/${encodeURIComponent(txn)}`),
+  sandboxComplete: (txn: string, success: boolean) =>
+    cust<{ status: string; order_id: string | null; txn_ref: string }>(`/payments/sandbox/${encodeURIComponent(txn)}/complete`, {
+      method: "POST",
+      body: json({ success }),
+    }),
   cancelOrder: (id: string, reason?: string) =>
     cust<{ status: string; order: Order; refund: { amount?: number; status: string } | null }>(`/customer/orders/${encodeURIComponent(id)}/cancel`, {
       method: "POST",
@@ -283,6 +319,7 @@ export const api = {
   customerChat: (text: string) => cust<ChatOut>("/customer/chat", { method: "POST", body: json({ text }) }),
   customerMessages: () => cust<Conversation>("/customer/chat/messages"),
   customerHandoff: () => cust<HandoffOut>("/customer/chat/handoff", { method: "POST" }),
+  customerCancelHandoff: () => cust<Conversation>("/customer/chat/handoff/cancel", { method: "POST" }),
   customerFeedback: (turn_id: string, rating: "up" | "down") =>
     cust("/customer/chat/feedback", { method: "POST", body: json({ turn_id, rating }) }),
 
@@ -384,6 +421,53 @@ export const api = {
   opsCycle: () => admin<{ decisions: OpsDecision[]; runs: OpsRun[]; skipped?: string }>("/admin/ops/cycle", { method: "POST" }),
   opsAsk: (goal: string) => admin<{ capability: string | null; reason: string; run: OpsRun | null }>("/admin/ops/ask", { method: "POST", body: json({ goal }) }),
   cacheStats: () => admin<CacheStats>("/admin/cache"),
+  // ---- nhật ký bảo mật (chỉ admin)
+  auditLog: (f: { outcome?: string; actor?: string; action?: string } = {}) =>
+    admin<AuditRow[]>(`/admin/audit?${new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][])}`),
+
+  // ---- thanh toán online + đối soát (app/payments/reconcile.py)
+  payments: (day?: string, status?: string) =>
+    admin<{ day: string; items: PaymentTxn[] }>(`/admin/payments?${new URLSearchParams(Object.entries({ day, status }).filter(([, v]) => v) as [string, string][])}`),
+  checkPayment: (txn: string) =>
+    admin<{ state: string; outcome: string; detail: string; payment: PaymentTxn }>(`/admin/payments/${encodeURIComponent(txn)}/check`, { method: "POST" }),
+  reconciliations: () => admin<Reconciliation[]>("/admin/payments/reconciliations"),
+  reconciliation: (id: string) => admin<Reconciliation>(`/admin/payments/reconciliations/${encodeURIComponent(id)}`),
+  runReconciliation: (day: string, verify: boolean) =>
+    admin<Reconciliation>("/admin/payments/reconciliations", { method: "POST", body: json({ day, verify }) }),
+  async downloadReconciliationCsv(id: string) {
+    const res = await fetch(`${API_URL}/admin/payments/reconciliations/${encodeURIComponent(id)}/csv`, {
+      headers: { Authorization: `Bearer ${session.token() ?? ""}` }, cache: "no-store",
+    });
+    if (!res.ok) throw new ApiError(res.status, "Không tải được file CSV");
+    const url = URL.createObjectURL(await res.blob());
+    const a = Object.assign(document.createElement("a"), { href: url, download: `doi-soat-${id}.csv` });
+    a.click();
+    URL.revokeObjectURL(url);
+  },
+
+  // ---- bằng chứng ảnh / video (app/evidence)
+  evidenceList: (f: { review_status?: string; verification?: string } = {}) =>
+    admin<EvidenceRow[]>(`/admin/evidence?${new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][])}`),
+  evidenceDetail: (id: string) => admin<EvidenceDetail>(`/admin/evidence/${encodeURIComponent(id)}`),
+  evidenceReview: (id: string, decision: "approved" | "rejected" | "more_info_requested", note?: string) =>
+    admin<EvidenceDetail>(`/admin/evidence/${encodeURIComponent(id)}/review`, { method: "POST", body: json({ decision, note }) }),
+  evidenceReprocess: (id: string) => admin<EvidenceDetail>(`/admin/evidence/${encodeURIComponent(id)}/reprocess`, { method: "POST" }),
+  evidenceLink: (id: string, order_id: string, purpose?: string) =>
+    admin<EvidenceDetail>(`/admin/evidence/${encodeURIComponent(id)}/link`, { method: "POST", body: json({ order_id, purpose }) }),
+
+  // ---- đánh giá AI (evals/e2e)
+  evalRuns: () => admin<EvalRun[]>("/admin/evals/runs"),
+  evalRun: (id: string) => admin<EvalRun>(`/admin/evals/runs/${encodeURIComponent(id)}`),
+  evalResults: (id: string, f: { category?: string; passed?: boolean } = {}) =>
+    admin<EvalCaseBrief[]>(
+      `/admin/evals/runs/${encodeURIComponent(id)}/results?` +
+        new URLSearchParams({ ...(f.category ? { category: f.category } : {}), ...(f.passed != null ? { passed: String(f.passed) } : {}) }),
+    ),
+  evalCase: (id: string, caseId: string) => admin<EvalCaseDetail>(`/admin/evals/runs/${encodeURIComponent(id)}/results/${encodeURIComponent(caseId)}`),
+  evalCompare: (a: string, b: string) => admin<EvalCompare>(`/admin/evals/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`),
+  evalStart: (body: { mode: "offline" | "live"; sample?: number | null; label?: string; judge?: boolean }) =>
+    admin<{ run_id: string }>("/admin/evals/runs", { method: "POST", body: json(body) }),
+
   // ---- phân tích khách hàng (app/insights)
   graph: (focus?: string | null, depth = 2) =>
     admin<GraphOut>(`/admin/insights/graph?depth=${depth}${focus ? `&focus=${encodeURIComponent(focus)}` : ""}`),
@@ -405,3 +489,20 @@ export const fmtTime = (iso: string) =>
 
 export const fmtClock = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "";
+
+export type PaymentTxn = {
+  txn_ref: string; order_id: string; customer_id: string; provider: "vnpay" | "momo"; amount: number;
+  status: "pending" | "paid" | "failed"; sandbox: boolean; created_at: string; expires_at: string; settled_at: string | null;
+  provider_txn_id: string | null; result_code: string | null; message: string | null;
+  checked_at: string | null; check_count: number; check_state: string | null;
+};
+export type ReconIssue = {
+  kind: string; severity: "high" | "medium" | "low"; txn_ref: string | null; order_id: string | null;
+  provider: string | null; amount: number | null; detail: string; fixed: boolean;
+};
+export type ReconTotal = { provider: string; sandbox: boolean; transactions: number; paid: number; paid_amount: number; failed: number; expired: number; pending: number };
+export type Reconciliation = {
+  recon_id: string; day: string; verify: boolean; actor: string; created_at: string; status: "ok" | "issues";
+  transactions: number; paid_amount: number; totals: ReconTotal[]; issues: ReconIssue[]; open_issues: number;
+  rows?: PaymentTxn[];
+};

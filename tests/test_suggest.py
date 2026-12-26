@@ -36,7 +36,7 @@ def fake_llm(monkeypatch):
 
 
 def test_suggest_returns_drafts_with_real_sources_only(fake_llm):
-    user = "web_suggest1"
+    user = "web_suggest100"
     client.post("/chat", json={"user_id": user, "text": "Mua laptop bị lỗi thì đổi trả trong bao lâu?"})
     r = client.post(f"/admin/conversations/{user}/suggest")
     assert r.status_code == 200, r.text
@@ -58,18 +58,18 @@ def test_suggest_includes_customer_orders(fake_llm):
 
     cust = mk_customer()
     order = mk_order(cust["customer_id"])
-    client.post("/chat", json={"user_id": "web_suggest2", "text": "Đơn của mình tới đâu rồi?"})
+    client.post("/chat", json={"user_id": "web_suggest200", "text": "Đơn của mình tới đâu rồi?"})
     from app.graph import link_customer
-    link_customer("web_suggest2", cust["customer_id"], "web")
-    body = client.post("/admin/conversations/web_suggest2/suggest").json()
+    link_customer("web_suggest200", cust["customer_id"], "web")
+    body = client.post("/admin/conversations/web_suggest200/suggest").json()
     assert body["customer"]["customer_id"] == cust["customer_id"] and order["order_id"] in body["customer"]["orders"]
     assert order["order_id"] in fake_llm["prompt"] and cust["name"] in fake_llm["prompt"]
 
 
 def test_suggest_errors(monkeypatch, fake_llm):
-    assert client.post("/admin/conversations/web_khong_co/suggest").status_code == 404
+    assert client.post("/admin/conversations/web_khong_co00/suggest").status_code == 404
 
-    client.post("/chat", json={"user_id": "web_suggest3", "text": "Phí ship bao nhiêu?"})
+    client.post("/chat", json={"user_id": "web_suggest300", "text": "Phí ship bao nhiêu?"})
 
     def broken(*, role, schema, **kw):
         if "suggestions" in schema["properties"]:
@@ -77,10 +77,10 @@ def test_suggest_errors(monkeypatch, fake_llm):
         return ROUTER
 
     monkeypatch.setattr(llm, "structured", broken)
-    r = client.post("/admin/conversations/web_suggest3/suggest")
+    r = client.post("/admin/conversations/web_suggest300/suggest")
     assert r.status_code == 503 and "chưa soạn được" in r.json()["detail"]
 
 
 @pytest.mark.real_auth
 def test_suggest_requires_staff():
-    assert client.post("/admin/conversations/web_suggest1/suggest").status_code == 401
+    assert client.post("/admin/conversations/web_suggest100/suggest").status_code == 401

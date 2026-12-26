@@ -1,0 +1,35 @@
+# Một domain: / -> Next.js, /api/* -> FastAPI (bỏ tiền tố /api). Caddy tự xin và gia hạn chứng chỉ Let's Encrypt
+# (không cần email; muốn nhận thư báo chứng chỉ sắp hết hạn thì thêm khối toàn cục `{ email ban@domain.vn }` ở đầu file).
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	handle_path /api/* {
+		request_body {
+			max_size 60MB
+		}
+		reverse_proxy api:8000 {
+			# SSE (web chat, sự kiện hội thoại): gửi ngay từng sự kiện, không gom bộ đệm
+			flush_interval -1
+			header_up X-Request-ID {http.request.uuid}
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

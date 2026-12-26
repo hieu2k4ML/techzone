@@ -1,0 +1,11 @@
+{
+  "_note": "Ảnh sản phẩm thật từ Wikimedia Commons (giấy phép mở). Mỗi SKU: danh sách tên file Commons, ảnh đầu là ảnh đại diện. Chỉ ghi ảnh đúng mẫu máy. Nhập bằng: python scripts/fetch_product_images.py",
+  "PH-IP16-128": ["File:Back view of iPhone 16 Ultramarine.jpg", "File:About iPhone 16 Ultramarine.jpg"],
+  "PH-IP16P-256": ["File:Back view of iPhone 16 Pro White Titanium.jpg", "File:About iPhone 16 Pro White Titanium.jpg"],
+  "PH-SS-S25": ["File:Galaxy S25 Black.png"],
+  "PH-SS-A56": ["File:SmsnGlxA565gBack2026040500.jpg", "File:Samsung Galaxy A56 5G 2025 (cropped).jpg"],
+  "TB-IPAD-A16": ["File:IPad 11 (A16).png", "File:IPad (A16) backside.jpg"],
+  "AU-APP-PRO2": ["File:AirPods Pro (2nd generation).jpg"],
+  "WT-AW-S10": ["File:Apple Watch Series 10.png"],
+  "AC-LOGI-MX3S": ["File:Logitech MX Master 3S HS12.jpg", "File:Logitech MX Master 3S HS01.jpg"]
+}

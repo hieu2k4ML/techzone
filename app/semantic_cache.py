@@ -163,6 +163,33 @@ class MemoryCacheStore:
         return sorted(rows, key=lambda r: -r["hits"])[:limit]
 
 
+def cache_ddl(dim: int) -> str:
+    return f"""
+        CREATE EXTENSION IF NOT EXISTS vector;
+        CREATE TABLE IF NOT EXISTS semantic_cache (
+            id          BIGSERIAL PRIMARY KEY,
+            namespace   TEXT NOT NULL,
+            version     TEXT NOT NULL,
+            key         TEXT NOT NULL,
+            question    TEXT NOT NULL,
+            norm        TEXT NOT NULL,
+            tokens      TEXT[] NOT NULL,
+            numbers     TEXT[] NOT NULL DEFAULT '{{}}',
+            model       TEXT,
+            embedding   vector({dim}),
+            answer      TEXT NOT NULL,
+            meta        JSONB NOT NULL DEFAULT '{{}}',
+            hits        INTEGER NOT NULL DEFAULT 0,
+            created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+            expires_at  TIMESTAMPTZ NOT NULL,
+            last_hit_at TIMESTAMPTZ,
+            UNIQUE (namespace, version, key)
+        );
+        CREATE INDEX IF NOT EXISTS semantic_cache_ns_idx ON semantic_cache (namespace, version);
+        CREATE INDEX IF NOT EXISTS semantic_cache_vec_idx ON semantic_cache USING hnsw (embedding vector_cosine_ops)
+    """
+
+
 class PgCacheStore:
     """Bảng semantic_cache với cột vector(dim) + chỉ mục HNSW cosine (pgvector đã có sẵn cho RAG)."""
     name = "pgvector"
@@ -171,30 +198,7 @@ class PgCacheStore:
         from app.records import run_ddl
         self.pool, self.dim = pool, dim
         with pool.connection() as conn:
-            conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
-            run_ddl(conn, f"""
-                CREATE TABLE IF NOT EXISTS semantic_cache (
-                    id          BIGSERIAL PRIMARY KEY,
-                    namespace   TEXT NOT NULL,
-                    version     TEXT NOT NULL,
-                    key         TEXT NOT NULL,
-                    question    TEXT NOT NULL,
-                    norm        TEXT NOT NULL,
-                    tokens      TEXT[] NOT NULL,
-                    numbers     TEXT[] NOT NULL DEFAULT '{{}}',
-                    model       TEXT,
-                    embedding   vector({dim}),
-                    answer      TEXT NOT NULL,
-                    meta        JSONB NOT NULL DEFAULT '{{}}',
-                    hits        INTEGER NOT NULL DEFAULT 0,
-                    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
-                    expires_at  TIMESTAMPTZ NOT NULL,
-                    last_hit_at TIMESTAMPTZ,
-                    UNIQUE (namespace, version, key)
-                );
-                CREATE INDEX IF NOT EXISTS semantic_cache_ns_idx ON semantic_cache (namespace, version);
-                CREATE INDEX IF NOT EXISTS semantic_cache_vec_idx ON semantic_cache USING hnsw (embedding vector_cosine_ops)
-            """)
+            run_ddl(conn, cache_ddl(dim))
 
     @staticmethod
     def _vec(v):

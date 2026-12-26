@@ -20,6 +20,7 @@ from pathlib import Path
 from app import gemini_llm, guardrails, llm
 from app.analytics import new_turn_id
 from app.config import get_settings
+from app.observability import tracing
 from app.persistence import get_persistence
 
 log = logging.getLogger(__name__)
@@ -189,12 +190,16 @@ def chat(user_id: str, text: str, channel: str = "web", graph=None) -> dict:
 
     turn_id = new_turn_id()
     usage = gemini_llm.start_usage()
-    started = time.perf_counter()
-    res = answer(user_id, text, graph)
-    reply = res["reply"]
-    if guardrails.check_output(reply):
-        reply = guardrails.safe_reply()
-    latency_ms = int((time.perf_counter() - started) * 1000)
+    with tracing.turn(turn_id, session_id=user_id, user_id=None, channel=channel, text=text, tags=["bot:guide"]) as root:
+        started = time.perf_counter()
+        res = answer(user_id, text, graph)
+        reply = res["reply"]
+        if guardrails.check_output(reply):
+            reply = guardrails.safe_reply()
+        latency_ms = int((time.perf_counter() - started) * 1000)
+        root.update(output={"reply": reply, "section": res["section"], "answered": res["answered"], "guardrail": res["guardrail"],
+                            "cache_hit": bool(res.get("cache"))},
+                    metadata={"latency_ms": latency_ms, "tokens": usage["total"], "llm_calls": usage["calls"], "cost_usd": usage["cost_usd"]})
 
     msg = {"role": "assistant", "content": reply, "ts": now_iso(), "turn_id": turn_id}
     suggest = not res["answered"]

@@ -13,8 +13,11 @@ from typing import Any
 
 import anthropic
 
+from app import gemini_llm
 from app.config import get_settings
-from app.tools.base import Tool, ToolContext, ToolError
+from app.observability import tracing
+from app.tools.base import Tool, ToolContext
+from app.tools.base import execute as execute_tool
 
 log = logging.getLogger(__name__)
 
@@ -49,10 +52,30 @@ def _create(*, model: str, effort: str, system: str, messages: list[dict], max_t
     if s.enable_refusal_fallback:
         kwargs["betas"] = [FALLBACK_BETA]
         kwargs["fallbacks"] = "default"
-    resp = client().beta.messages.create(**kwargs)
-    if resp.stop_reason == "refusal":
-        raise LLMRefusal(getattr(resp.stop_details, "category", None))
+    with tracing.observe(f"llm.{tracing.current_role.get()}", as_type="generation", model=model,
+                         input={"system": system, "messages": _jsonable(messages)},
+                         model_parameters={"max_tokens": max_tokens, "effort": effort, "json_schema": bool(output_schema)}) as gen:
+        resp = client().beta.messages.create(**kwargs)
+        u = resp.usage
+        prompt = int((u.input_tokens or 0) + (getattr(u, "cache_read_input_tokens", 0) or 0) + (getattr(u, "cache_creation_input_tokens", 0) or 0))
+        cost = gemini_llm.add_usage(resp.model or model, prompt, int(u.output_tokens or 0))
+        gen.update(model=resp.model or model, output=_jsonable(resp.content), cost_details=cost,
+                   usage_details={"input": prompt, "output": int(u.output_tokens or 0)})
+        if resp.stop_reason == "refusal":
+            gen.update(level="WARNING", status_message="refusal")
+            raise LLMRefusal(getattr(resp.stop_details, "category", None))
     return resp
+
+
+def _jsonable(v: Any) -> Any:
+    """Content block của SDK -> dict để ghi vào trace."""
+    if isinstance(v, list):
+        return [_jsonable(x) for x in v]
+    if isinstance(v, dict):
+        return {k: _jsonable(x) for k, x in v.items()}
+    if hasattr(v, "model_dump"):
+        return v.model_dump(exclude_none=True)
+    return v
 
 
 def _text(resp) -> str:
@@ -75,12 +98,12 @@ def resolve(role: str) -> tuple[str, str, str]:
 def structured(*, role: str, system: str, messages: list[dict], schema: dict, max_tokens: int = 4000) -> dict:
     """Gọi model và nhận về JSON đúng schema (structured outputs)."""
     provider, model, effort = resolve(role)
-    if provider == "gemini":
-        from app import gemini_llm
-        return gemini_llm.structured(model=model, system=system, messages=messages, schema=schema,
-                                     thinking_level=effort, max_tokens=max_tokens)
-    resp = _create(model=model, effort=effort, system=system, messages=messages, max_tokens=max_tokens, output_schema=schema)
-    return json.loads(_text(resp))
+    with tracing.role(role):
+        if provider == "gemini":
+            return gemini_llm.structured(model=model, system=system, messages=messages, schema=schema,
+                                         thinking_level=effort, max_tokens=max_tokens)
+        resp = _create(model=model, effort=effort, system=system, messages=messages, max_tokens=max_tokens, output_schema=schema)
+        return json.loads(_text(resp))
 
 
 def run_tool_loop(*, role: str, system: str, messages: list[dict], tools: list[Tool],
@@ -89,9 +112,15 @@ def run_tool_loop(*, role: str, system: str, messages: list[dict], tools: list[T
 
     Trả về (câu trả lời cuối, trace các lần gọi tool).
     """
+    with tracing.role(role):
+        return _run_tool_loop(role=role, system=system, messages=messages, tools=tools, ctx=ctx, max_steps=max_steps,
+                              max_tokens=max_tokens)
+
+
+def _run_tool_loop(*, role: str, system: str, messages: list[dict], tools: list[Tool],
+                   ctx: ToolContext, max_steps: int, max_tokens: int) -> tuple[str, list[dict]]:
     provider, model, effort = resolve(role)
     if provider == "gemini":
-        from app import gemini_llm
         return gemini_llm.run_tool_loop(model=model, system=system, messages=messages, tools=tools, ctx=ctx,
                                         max_steps=max_steps, thinking_level=effort, max_tokens=max_tokens)
     by_name = {t.name: t for t in tools}
@@ -111,16 +140,7 @@ def run_tool_loop(*, role: str, system: str, messages: list[dict], tools: list[T
         convo.append({"role": "assistant", "content": resp.content})
         results = []
         for tu in tool_uses:
-            tool = by_name.get(tu.name)
-            try:
-                if tool is None:
-                    raise ToolError(f"Tool {tu.name} không tồn tại.")
-                output, is_error = tool.run(ctx, dict(tu.input)), False
-            except ToolError as e:
-                output, is_error = str(e), True
-            except Exception as e:  # lỗi hệ thống: không để lộ chi tiết cho khách
-                log.exception("Tool %s failed", tu.name)
-                output, is_error = f"Lỗi hệ thống khi chạy {tu.name}: {type(e).__name__}", True
+            output, is_error = execute_tool(by_name, ctx, tu.name, dict(tu.input))
             trace.append({"tool": tu.name, "input": dict(tu.input), "output": output, "is_error": is_error})
             results.append({"type": "tool_result", "tool_use_id": tu.id, "content": output, "is_error": is_error})
         # Tất cả tool_result trả về trong MỘT message user

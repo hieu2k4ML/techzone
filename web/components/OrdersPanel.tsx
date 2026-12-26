@@ -83,15 +83,26 @@ export function OrdersPanel() {
                   <Badge tone={ORDER_STATUS[o.status]?.tone ?? "slate"} dot={o.status === "shipping"}>{ORDER_STATUS[o.status]?.label ?? o.status}</Badge>
                   {o.carrier && <div className="mt-1 text-xs text-muted">{o.carrier}{o.tracking_no ? ` · ${o.tracking_no}` : ""}</div>}
                   {o.payment_status === "awaiting_payment" && o.status !== "cancelled" && (
-                    <div className="mt-1"><Badge tone="amber">Chờ chuyển khoản</Badge></div>
+                    <div className="mt-1"><Badge tone="amber">{o.payment_method === "bank_transfer" ? "Chờ chuyển khoản" : `Chờ thanh toán ${PAYMENT[o.payment_method] ?? o.payment_method}`}</Badge></div>
                   )}
-                  {o.payment_status === "paid" && <div className="mt-1"><Badge tone="green">Đã thanh toán</Badge></div>}
+                  {o.payment_status === "paid" && (
+                    <div className="mt-1">
+                      <Badge tone="green">{o.payment_txn ? `Đã thanh toán ${PAYMENT[o.payment_method] ?? ""}` : "Đã thanh toán"}</Badge>
+                      {o.payment_provider_txn && <div className="mt-0.5 num text-[11px] text-muted">GD {o.payment_provider_txn}</div>}
+                    </div>
+                  )}
                   {o.channel === "web_shop" && <div className="mt-1 text-xs text-muted">Khách đặt trên web</div>}
                 </td>
                 <td className="px-3 py-2.5">
                   <div className="flex flex-wrap gap-1.5">
                     {o.payment_status === "awaiting_payment" && o.status === "confirmed" && (
-                      <button onClick={() => confirmPaid(o)} className="btn-primary h-7 px-2.5 text-[12px]">Đã nhận tiền</button>
+                      <button
+                        onClick={() => confirmPaid(o)}
+                        title={o.payment_method === "bank_transfer" ? undefined : "Chỉ dùng khi đã đối soát với cổng thanh toán mà hệ thống chưa nhận được kết quả"}
+                        className={o.payment_method === "bank_transfer" ? "btn-primary h-7 px-2.5 text-[12px]" : "btn-ghost h-7 px-2.5 text-[12px]"}
+                      >
+                        {o.payment_method === "bank_transfer" ? "Đã nhận tiền" : "Đối soát: đã nhận tiền"}
+                      </button>
                     )}
                     {o.status === "confirmed" && o.payment_status !== "awaiting_payment" && (
                       <button onClick={() => setShipping(o)} className="btn bg-amber-500 px-2.5 py-1 text-xs text-white hover:bg-amber-400">Giao hàng</button>

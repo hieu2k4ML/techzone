@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 
 from app import checkout
+from app.payments import service as payments
 from app.data_store import get_store
 from app.schemas import QuoteIn
 
@@ -16,7 +17,9 @@ def _public(p: dict) -> dict:
     return {"sku": p["sku"], "name": p["name"], "category": p["category"], "brand": p.get("brand") or "", "price": p["price"],
             "specs": p.get("specs") or {}, "warranty_months": p.get("warranty_months"), "description": p.get("description") or "",
             "stock": stock, "in_stock": sum(stock.values()), "orderable": p["category"] in checkout.SHOPPABLE,
-            "images": list(p.get("images") or [])}
+            "images": list(p.get("images") or []),
+            # ghi công tác giả cho ảnh giấy phép mở (CC BY / CC BY-SA bắt buộc ghi tên tác giả và giấy phép)
+            "image_credits": {u: c for u, c in (p.get("image_credits") or {}).items() if u in (p.get("images") or [])}}
 
 
 @router.get("/products")
@@ -38,7 +41,8 @@ def shop_options():
     return {"cities": list(checkout.CITIES), "warehouse_cities": list(checkout.WAREHOUSE_CITIES),
             "delivery": checkout.DELIVERY, "payment": checkout.PAYMENT,
             "free_shipping_from": checkout.SHIP_FREE_FROM, "shipping_fee": checkout.SHIP_FEE,
-            "express_fee": checkout.EXPRESS_FEE, "cod_max": checkout.COD_MAX}
+            "express_fee": checkout.EXPRESS_FEE, "cod_max": checkout.COD_MAX,
+            "online": payments.methods()}
 
 
 @router.post("/quote")

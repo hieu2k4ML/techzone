@@ -1,12 +1,14 @@
 """Pydantic v2 models cho API (dùng chung với frontend qua OpenAPI tại /docs)."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-WEB_USER_ID = r"^web_[A-Za-z0-9_-]{1,60}$"  # web chat chỉ được dùng hội thoại web_*, không chạm được hội thoại Telegram
+# web chat chỉ được dùng hội thoại web_*, không chạm được hội thoại Telegram. Mã hội thoại của khách vãng lai là "khoá" duy nhất
+# để đọc hội thoại: tối thiểu 10 ký tự (frontend sinh 20 ký tự ngẫu nhiên) để không đoán / tự đặt được mã ngắn trùng người khác.
+WEB_USER_ID = r"^web_[A-Za-z0-9_-]{10,60}$"
 Mode = Literal["bot", "staff"]
 
 
@@ -51,6 +53,7 @@ class TurnTrace(BaseModel):
     escalated: bool = False
     failed: bool = False
     steps: list[TraceStep] = []
+    trace_url: str | None = None            # trace Langfuse của lượt (khi bật tracing)
 
 
 class Message(BaseModel):
@@ -74,6 +77,7 @@ class Conversation(BaseModel):
     customer_name: str | None = None
     mode: Mode = "bot"
     assigned_to: str | None = None
+    escalated: bool = False                 # khách đã yêu cầu gặp nhân viên, chưa ai xử lý xong
     messages: list[Message]
 
 
@@ -346,7 +350,7 @@ class QuoteIn(BaseModel):
     items: list[OrderItemIn] = Field(min_length=1, max_length=20)
     city: ShopCity
     delivery: Literal["standard", "express"] = "standard"
-    payment_method: Literal["COD", "bank_transfer"] = "COD"
+    payment_method: Literal["COD", "bank_transfer", "vnpay", "momo"] = "COD"
 
 
 class CheckoutIn(QuoteIn):
@@ -356,6 +360,20 @@ class CheckoutIn(QuoteIn):
     address: str = Field(min_length=10, max_length=300, description="Số nhà, đường, phường/xã, quận/huyện")
     note: str | None = Field(default=None, max_length=300)
     checkout_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{8,64}$", description="Khoá chống tạo đơn trùng")
+
+
+class PayIn(BaseModel):
+    """Khách bấm thanh toán (lại) đơn đang chờ thanh toán online."""
+    provider: Literal["vnpay", "momo"]
+
+
+class SandboxCompleteIn(BaseModel):
+    success: bool
+
+
+class ReconcileIn(BaseModel):
+    day: date                       # ngày (giờ Việt Nam) cần đối soát
+    verify: bool = True             # hỏi lại cổng cả giao dịch đã ghi nhận (tốn 1 lượt truy vấn / giao dịch)
 
 
 class CancelIn(BaseModel):
@@ -416,6 +434,7 @@ class ProductOut(ProductBase):
     sku: str
     active: bool = True
     images: list[str] = []
+    image_credits: dict[str, dict] = {}     # url ảnh -> {title, author, license, license_url, source} (ảnh giấy phép mở)
     updated_at: str | None = None
     updated_by: str | None = None
 

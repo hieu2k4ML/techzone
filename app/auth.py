@@ -254,6 +254,17 @@ def current_staff(creds: HTTPAuthorizationCredentials | None = Depends(_bearer))
     return staff
 
 
+def actor_of(authorization: str | None) -> str:
+    """Nhãn người gọi cho nhật ký ("staff:<tên>", "customer:<mã>", "anonymous", "invalid_token"). Không tra DB, không ném lỗi."""
+    if not authorization or not authorization.lower().startswith("bearer "):
+        return "anonymous"
+    try:
+        p = _decode(authorization.split(" ", 1)[1])
+    except Exception:
+        return "invalid_token"
+    return f"{p.get('typ', 'staff')}:{p.get('sub')}"
+
+
 def require_admin(staff: dict = Depends(current_staff)) -> dict:
     if staff["role"] != "admin":
         raise HTTPException(403, "Chỉ quản trị viên được làm việc này")

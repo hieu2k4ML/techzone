@@ -102,12 +102,12 @@ def test_support_bot_reuses_faq_answer_and_skips_router(enabled, monkeypatch):
 
     monkeypatch.setattr(llm, "structured", structured)
     monkeypatch.setattr(llm, "run_tool_loop", run_tool_loop)
-    first = chat("web_cache_a", "Phí giao hàng của shop là bao nhiêu?")
+    first = chat("web_cache_a000", "Phí giao hàng của shop là bao nhiêu?")
     assert not first["cache_hit"] and calls == {"router": 1, "agents": 1, "review": 1}
-    again = chat("web_cache_b", "phí giao hàng của shop là bao nhiêu")  # khách khác, cùng câu hỏi
+    again = chat("web_cache_b000", "phí giao hàng của shop là bao nhiêu")  # khách khác, cùng câu hỏi
     assert again["cache_hit"] and again["reply"] == first["reply"] and again["agents"] == ["rag"]
     assert calls == {"router": 1, "agents": 1, "review": 1}  # không gọi thêm LLM nào
-    paraphrase = chat("web_cache_c", "Phí giao hàng của shop là bao nhiêu thế?")  # gần nghĩa: Router chạy, agent + kiểm duyệt bỏ qua
+    paraphrase = chat("web_cache_c000", "Phí giao hàng của shop là bao nhiêu thế?")  # gần nghĩa: Router chạy, agent + kiểm duyệt bỏ qua
     assert paraphrase["cache_hit"] and calls == {"router": 2, "agents": 1, "review": 1}
     turns = {t["turn_id"]: t for t in get_persistence().analytics.turns_since(get_settings().now().replace(year=2000).astimezone())}
     assert turns[again["turn_id"]]["cache_hit"] and any(s["tool"] == "semantic_cache" for s in turns[again["turn_id"]]["steps"])
@@ -125,7 +125,7 @@ def test_personal_or_escalated_answers_not_cached(enabled, monkeypatch):
 
     monkeypatch.setattr(llm, "structured", structured)
     monkeypatch.setattr(llm, "run_tool_loop", lambda **kw: ("draft", []))
-    chat("web_cache_p1", "Đơn hàng của em đang ở đâu rồi shop?")
+    chat("web_cache_p100", "Đơn hàng của em đang ở đâu rồi shop?")
     assert get_cache().stats()["namespaces"]["support_faq"]["entries"] == 0
 
 
@@ -138,6 +138,6 @@ def test_guide_bot_cache(enabled, monkeypatch):
         return {"reply": "Dạ anh/chị bấm Tài khoản, chọn ô Khách hàng rồi bấm Đăng ký ạ.", "on_topic": True, "answered": True}
 
     monkeypatch.setattr(llm, "structured", structured)
-    a = client.post("/chat", json={"user_id": "web_gcache1", "text": "Làm sao để đăng ký tài khoản khách hàng?"}).json()
-    b = client.post("/chat", json={"user_id": "web_gcache2", "text": "làm sao để đăng ký tài khoản khách hàng"}).json()
+    a = client.post("/chat", json={"user_id": "web_gcache1000", "text": "Làm sao để đăng ký tài khoản khách hàng?"}).json()
+    b = client.post("/chat", json={"user_id": "web_gcache2000", "text": "làm sao để đăng ký tài khoản khách hàng"}).json()
     assert not a["cache_hit"] and b["cache_hit"] and b["reply"] == a["reply"] and len(calls) == 1

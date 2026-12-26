@@ -2,15 +2,22 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Banknote, CalendarClock, CheckCircle2, Landmark, Loader2, MessageCircle, ShoppingBag, Truck, Zap } from "lucide-react";
+import { ArrowLeft, Banknote, CalendarClock, CheckCircle2, Landmark, Loader2, MessageCircle, ShieldCheck, ShoppingBag, Truck, Zap } from "lucide-react";
 import { api, ApiError, customerSession, vnd } from "@/lib/api";
 import { cart, useCart } from "@/lib/cart";
-import type { Customer, Order, Quote, ShopOptions } from "@/lib/types";
+import type { Customer, OnlineProvider, Order, PayMethod, Quote, ShopOptions } from "@/lib/types";
 import { BankBox } from "@/components/shop/BankBox";
+import { ONLINE_ICON, PayBox } from "@/components/shop/PayBox";
 import { FreeShipBar, ProductArt } from "@/components/shop/ShopUI";
 
 type Delivery = "standard" | "express";
-type Pay = "COD" | "bank_transfer";
+type Pay = PayMethod;
+const ONLINE: OnlineProvider[] = ["vnpay", "momo"];
+const isOnline = (p: Pay): p is OnlineProvider => p === "vnpay" || p === "momo";
+const ONLINE_DESC: Record<OnlineProvider, string> = {
+  vnpay: "Thẻ ATM nội địa, Visa / Master, QR ngân hàng",
+  momo: "Quét mã hoặc mở ứng dụng MoMo",
+};
 
 const newCheckoutId = () =>
   "chk_" + (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID().replace(/-/g, "") : Math.random().toString(36).slice(2) + Date.now());
@@ -38,6 +45,7 @@ export default function CheckoutPage() {
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
   const [placed, setPlaced] = useState<Order | null>(null);
+  const [redirecting, setRedirecting] = useState<string | null>(null); // đang chuyển sang cổng thanh toán
   const checkoutId = useRef<string>("");
 
   useEffect(() => {
@@ -66,7 +74,8 @@ export default function CheckoutPage() {
         setBase(b);
         // lựa chọn không còn hợp lệ (vd. đổi sang tỉnh khác khi đang chọn giao nhanh): tự chuyển về lựa chọn hợp lệ
         const d: Delivery = delivery === "express" && !b.express_available ? "standard" : delivery;
-        const p: Pay = pay === "COD" && !b.cod_available ? "bank_transfer" : pay;
+        const p: Pay =
+          (pay === "COD" && !b.cod_available) || (isOnline(pay) && !b.online_available?.[pay]) ? "bank_transfer" : pay;
         if (d !== delivery) setDelivery(d);
         if (p !== pay) setPay(p);
         const q = d === "standard" && p === "bank_transfer" ? b : await api.quote({ items, city, delivery: d, payment_method: p });
@@ -112,8 +121,14 @@ export default function CheckoutPage() {
         note: note.trim() || null,
         checkout_id: checkoutId.current,
       });
-      setPlaced(o);
       cart.clear();
+      if (o.payment_start) {
+        // đơn đã tạo + giữ hàng; sang cổng thanh toán, xong cổng đưa khách về /checkout/result
+        setRedirecting(opts?.online?.[o.payment_start.provider]?.label ?? "cổng thanh toán");
+        window.location.assign(o.payment_start.payment_url);
+        return;
+      }
+      setPlaced(o);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Chưa đặt được hàng, anh/chị thử lại giúp em.");
@@ -122,6 +137,17 @@ export default function CheckoutPage() {
     }
   };
 
+  if (redirecting) {
+    return (
+      <Shell>
+        <div className="mx-auto flex max-w-md flex-col items-center rounded-xl border border-slate-200/80 bg-white p-8 text-center dark:border-white/10 dark:bg-[#111316]">
+          <Loader2 className="size-6 animate-spin text-blue-600" />
+          <div className="mt-3 text-[15px] font-semibold text-slate-900 dark:text-slate-100">Đang chuyển sang {redirecting}…</div>
+          <p className="mt-1 text-[13px] text-slate-500">Đơn hàng đã được tạo và giữ hàng. Hoàn tất thanh toán để cửa hàng giao hàng.</p>
+        </div>
+      </Shell>
+    );
+  }
   if (placed) return <Success order={placed} />;
   if (me === undefined) return <Shell><div className="h-64 animate-pulse rounded-xl bg-slate-100 dark:bg-white/5" /></Shell>;
 
@@ -233,14 +259,36 @@ export default function CheckoutPage() {
                 title="Thanh toán khi nhận hàng"
                 desc={base && !base.cod_available ? "Không áp dụng cho đơn từ 50.000.000đ" : "Được đồng kiểm trước khi trả tiền"}
               />
+              {ONLINE.filter((k) => opts?.online?.[k]?.available).map((k) => {
+                const m = opts!.online[k];
+                const off = !!base && !base.online_available?.[k];
+                return (
+                  <Choice
+                    key={k}
+                    active={pay === k}
+                    onClick={() => setPay(k)}
+                    disabled={off}
+                    icon={ONLINE_ICON[k]}
+                    title={m.label}
+                    desc={off ? `Chỉ nhận đơn từ ${vnd(m.min_amount)} đến ${vnd(m.max_amount)}` : ONLINE_DESC[k]}
+                    aside={m.sandbox ? "Thử nghiệm" : undefined}
+                  />
+                );
+              })}
               <Choice
                 active={pay === "bank_transfer"}
                 onClick={() => setPay("bank_transfer")}
                 icon={Landmark}
-                title="Chuyển khoản / VNPay QR"
-                desc="Đơn được giao sau khi cửa hàng nhận tiền"
+                title="Chuyển khoản ngân hàng"
+                desc="Cửa hàng xác nhận thủ công, giao sau khi nhận tiền"
               />
             </div>
+            {isOnline(pay) && (
+              <p className="mt-3 flex items-center gap-1.5 text-[12px] text-slate-500">
+                <ShieldCheck className="size-3.5 shrink-0 text-blue-600" />
+                Bấm đặt hàng để chuyển sang {opts?.online?.[pay]?.label}. Cửa hàng không lưu thông tin thẻ / ví của anh/chị.
+              </p>
+            )}
           </Section>
         </div>
 
@@ -288,7 +336,11 @@ export default function CheckoutPage() {
               className="mt-1 inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-[14px] font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-blue-600/50"
             >
               {placing && <Loader2 className="size-4 animate-spin" />}
-              {placing ? "Đang đặt hàng…" : quote ? `Đặt hàng · ${vnd(quote.total)}` : "Đặt hàng"}
+              {placing
+                ? "Đang đặt hàng…"
+                : quote
+                  ? `${isOnline(pay) ? "Đặt hàng và thanh toán" : "Đặt hàng"} · ${vnd(quote.total)}`
+                  : "Đặt hàng"}
             </button>
             <p className="text-center text-[11.5px] text-slate-400">Giá và phí được tính lại khi đặt. Đơn chưa giao có thể tự huỷ trong trang Tài khoản.</p>
           </div>
@@ -406,6 +458,7 @@ function Success({ order: o }: { order: Order }) {
         </div>
 
         {o.bank && <BankBox bank={o.bank} />}
+        <PayBox order={o} />
 
         <div className="mt-6 grid gap-2 text-[13px] text-slate-600 sm:grid-cols-2 dark:text-slate-300">
           <div className="rounded-lg bg-slate-50 px-3.5 py-2.5 dark:bg-white/5">

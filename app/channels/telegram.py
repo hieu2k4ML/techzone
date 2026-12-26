@@ -109,6 +109,31 @@ class Incoming:
     contact_phone: str | None = None
     own_contact: bool = False  # contact là số của chính người gửi (bấm nút chia sẻ), không phải danh bạ người khác
     first_name: str | None = None
+    media: dict | None = None  # ảnh / video / file khách gửi: {file_id, kind, size, mime, name, duration}
+    caption: str | None = None
+    media_group: str | None = None  # album nhiều ảnh: mỗi ảnh là một update riêng, cùng media_group_id
+    unsupported: bool = False  # sticker, voice, vị trí...: chưa xử lý
+
+
+MEDIA_MIME = ("image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime", "video/webm")
+
+
+def _media_of(msg: dict) -> tuple[dict | None, bool]:
+    if msg.get("photo"):  # nhiều kích thước: lấy bản lớn nhất
+        p = max(msg["photo"], key=lambda x: x.get("file_size") or x.get("width", 0) * x.get("height", 0))
+        return {"file_id": p["file_id"], "kind": "image", "size": p.get("file_size"), "mime": "image/jpeg", "name": None}, False
+    if msg.get("video") or msg.get("video_note"):
+        v = msg.get("video") or msg["video_note"]
+        return {"file_id": v["file_id"], "kind": "video", "size": v.get("file_size"), "mime": v.get("mime_type") or "video/mp4",
+                "name": v.get("file_name"), "duration": v.get("duration")}, False
+    doc = msg.get("document")
+    if doc:  # ảnh gửi dạng file (giữ nguyên chất lượng / EXIF); loại khác từ chối
+        mime = doc.get("mime_type") or ""
+        if mime in MEDIA_MIME:
+            return {"file_id": doc["file_id"], "kind": "video" if mime.startswith("video") else "image", "size": doc.get("file_size"),
+                    "mime": mime, "name": doc.get("file_name")}, False
+        return None, True
+    return None, any(k in msg for k in ("sticker", "voice", "audio", "animation", "location", "poll", "dice"))
 
 
 def parse_update(update: dict) -> Incoming | None:
@@ -118,12 +143,15 @@ def parse_update(update: dict) -> Incoming | None:
     chat_id = msg["chat"]["id"]
     sender = msg.get("from") or {}
     contact = msg.get("contact")
+    media, unsupported = _media_of(msg)
     return Incoming(
         update_id=update["update_id"], chat_id=chat_id, user_id=thread_id(chat_id),
         text=(msg.get("text") or "").strip() or None,
         contact_phone=contact.get("phone_number") if contact else None,
         own_contact=bool(contact) and contact.get("user_id") == sender.get("id"),
         first_name=sender.get("first_name"),
+        media=media, caption=(msg.get("caption") or "").strip() or None, media_group=msg.get("media_group_id"),
+        unsupported=unsupported,
     )
 
 
@@ -180,6 +208,25 @@ class TelegramClient:
             with contextlib.suppress(asyncio.CancelledError):
                 await task
 
+    async def download(self, file_id: str, max_bytes: int) -> bytes:
+        """Tải file khách gửi (getFile -> /file/bot<token>/<path>). Dừng ngay khi vượt max_bytes."""
+        info = await self.call("getFile", file_id=file_id)
+        if (info.get("file_size") or 0) > max_bytes:
+            raise TelegramError("getFile", 413, "file quá lớn")
+        url = self._base.replace("/bot", "/file/bot", 1) + "/" + info["file_path"]
+        data = bytearray()
+        try:
+            async with self._http.stream("GET", url) as resp:
+                if resp.status_code != 200:
+                    raise TelegramError("downloadFile", resp.status_code, "tải file thất bại")
+                async for chunk in resp.aiter_bytes():
+                    data += chunk
+                    if len(data) > max_bytes:
+                        raise TelegramError("downloadFile", 413, "file quá lớn")
+        except httpx.HTTPError as e:  # không đưa URL (chứa token) vào thông báo lỗi
+            raise TelegramError("downloadFile", None, type(e).__name__) from None
+        return bytes(data)
+
     async def close(self) -> None:
         await self._http.aclose()
 
@@ -195,6 +242,7 @@ LinkFn = Callable[[str, str], Awaitable[dict | None]]        # (user_id, phone) 
 FirstSeenFn = Callable[[str], Awaitable[bool]]
 FeedbackFn = Callable[[str, str, str], Awaitable[bool]]      # (user_id, turn_id, "up"|"down") -> ghi được không
 HandoffFn = Callable[[str, str], Awaitable[dict]]            # (user_id, channel) -> {"ticket_id", "already", "notice"?}
+EvidenceFn = Callable[..., Awaitable[dict]]                  # runtime.ingest_evidence(user_id, data, channel, caption=..., source=...)
 
 
 async def _no_feedback(user_id: str, turn_id: str, rating: str) -> bool:
@@ -207,9 +255,10 @@ async def _no_handoff(user_id: str, channel: str) -> dict:
 
 class TelegramBot:
     def __init__(self, client: TelegramClient, *, on_chat: ChatFn, on_link_phone: LinkFn, first_seen: FirstSeenFn,
-                 on_feedback: FeedbackFn = _no_feedback, on_handoff: HandoffFn = _no_handoff) -> None:
+                 on_feedback: FeedbackFn = _no_feedback, on_handoff: HandoffFn = _no_handoff,
+                 on_evidence: EvidenceFn | None = None) -> None:
         self.client, self.on_chat, self.on_link_phone, self.first_seen = client, on_chat, on_link_phone, first_seen
-        self.on_feedback, self.on_handoff = on_feedback, on_handoff
+        self.on_feedback, self.on_handoff, self.on_evidence = on_feedback, on_handoff, on_evidence
         self.username: str | None = None
         self.ready = False                  # đã kết nối Telegram và bắt đầu nhận tin
         self.last_error: str | None = None
@@ -279,8 +328,16 @@ class TelegramBot:
                     "hoặc gửi mã đơn kèm số điện thoại đặt hàng để tra cứu ạ.")
             await self.client.send_text(msg.chat_id, text, REMOVE_KEYBOARD)
             return
+        if msg.media:
+            if not await self._handle_media(msg):
+                return
+            # có chú thích, hoặc ảnh lẻ (không phải album): cho bot trả lời theo ngữ cảnh bằng chứng vừa nhận
+            msg.text = msg.caption or ("Em gửi ảnh / video làm bằng chứng" if not msg.media_group else None)
+            if not msg.text:
+                return
         if not msg.text:
-            await self.client.send_text(msg.chat_id, "Hiện em mới đọc được tin nhắn chữ. Anh/chị mô tả bằng chữ giúp em nhé ạ.")
+            await self.client.send_text(msg.chat_id, "Hiện em đọc được tin nhắn chữ, ảnh (JPG / PNG / WebP) và video ngắn. "
+                                                     "Anh/chị gửi lại giúp em theo các dạng đó nhé ạ.")
             return
         if msg.text.split("@")[0] in ("/start", "/help"):
             await self.client.send_text(msg.chat_id, WELCOME.format(name=msg.first_name or "anh/chị", store=s.store_name),
@@ -298,6 +355,41 @@ class TelegramBot:
         log.info("telegram user=%s intents=%s agents=%s escalated=%s", msg.user_id, result["intents"], result["agents"], result["escalated"])
         markup = feedback_keyboard(result["turn_id"], bool(result.get("suggest_handoff"))) if result.get("turn_id") else None
         await self.client.send_text(msg.chat_id, result["reply"], markup)
+
+    async def _handle_media(self, msg: Incoming) -> bool:
+        """Ảnh / video bằng chứng: kiểm tra dung lượng trước khi tải, tải, đưa vào pipeline dùng chung. True nếu nhận được."""
+        s = get_settings()
+        if self.on_evidence is None:
+            await self.client.send_text(msg.chat_id, "Hiện em chưa nhận được ảnh / video qua Telegram. Anh/chị mô tả bằng chữ giúp em nhé ạ.")
+            return False
+        m = msg.media
+        limit_mb = s.evidence_max_video_mb if m["kind"] == "video" else s.evidence_max_image_mb
+        if (m.get("size") or 0) > limit_mb * 1024 * 1024:
+            await self.client.send_text(msg.chat_id, f"File lớn quá ({'video' if m['kind'] == 'video' else 'ảnh'} tối đa {limit_mb}MB). "
+                                                     "Anh/chị gửi file nhỏ hơn giúp em ạ.")
+            return False
+        if m["kind"] == "video" and (m.get("duration") or 0) > s.evidence_max_video_seconds:
+            await self.client.send_text(msg.chat_id, f"Video tối đa {s.evidence_max_video_seconds} giây, anh/chị cắt ngắn giúp em ạ.")
+            return False
+        from app.runtime import EvidenceRejected  # import muộn: runtime import module này
+        try:
+            async with self.client.typing(msg.chat_id):
+                data = await self.client.download(m["file_id"], limit_mb * 1024 * 1024)
+                ev = await self.on_evidence(msg.user_id, data, "telegram", caption=msg.caption or "",
+                                            source={"telegram_file": m["file_id"][-24:], "filename": m.get("name") or "", "mime": m.get("mime")})
+        except TelegramError as e:
+            log.warning("Không tải được file Telegram (chat %s): %s", msg.chat_id, e)
+            await self.client.send_text(msg.chat_id, "Em chưa tải được file này, anh/chị gửi lại giúp em ạ.")
+            return False
+        except EvidenceRejected as e:  # sai loại / quá lớn / quá nhiều: thông điệp cho khách
+            await self.client.send_text(msg.chat_id, f"Em chưa nhận được file: {e}")
+            return False
+        if ev.get("duplicate"):
+            await self.client.send_text(msg.chat_id, f"File này anh/chị đã gửi trước đó (mã {ev['evidence_id']}) ạ.")
+            return False
+        await self.client.send_text(msg.chat_id, f"Em đã nhận {'video' if m['kind'] == 'video' else 'ảnh'} (mã {ev['evidence_id']}). "
+                                                 "Nhân viên sẽ xem xét bằng chứng cùng yêu cầu của anh/chị ạ.")
+        return True
 
     # ---- nhận tin
     async def _retry(self, what: str, fn: Callable[[], Awaitable[Any]]) -> Any:

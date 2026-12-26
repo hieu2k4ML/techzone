@@ -6,3 +6,9 @@ data/runtime/
 data/index/
 backups/
 data/media/
+.env.langfuse
+.env.prod
+web/.next/
+web/node_modules/
+evals/runs/
+data/evidence/

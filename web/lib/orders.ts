@@ -12,4 +12,6 @@ export const PAYMENT: Record<string, string> = {
   bank_transfer: "Chuyển khoản",
   card: "Thẻ",
   installment: "Trả góp",
+  vnpay: "VNPay",
+  momo: "Ví MoMo",
 };

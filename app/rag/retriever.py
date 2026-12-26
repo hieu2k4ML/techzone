@@ -401,28 +401,34 @@ class JsonVectorStore:
         return sorted(scored, key=lambda x: -x[1])[:k]
 
 
+def rag_ddl(dim: int) -> str:
+    return f"""
+        CREATE EXTENSION IF NOT EXISTS vector;
+        CREATE TABLE IF NOT EXISTS rag_chunks (
+            id         TEXT PRIMARY KEY,
+            model      TEXT NOT NULL,
+            doc_type   TEXT NOT NULL,
+            source     TEXT NOT NULL,
+            text       TEXT NOT NULL,
+            meta       JSONB NOT NULL DEFAULT '{{}}',
+            hash       TEXT NOT NULL,
+            embedding  vector({dim}) NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS rag_chunks_embedding_hnsw ON rag_chunks USING hnsw (embedding vector_cosine_ops);
+        CREATE INDEX IF NOT EXISTS rag_chunks_doc_type_idx ON rag_chunks (doc_type)
+    """
+
+
 class PgVectorStore:
     """Bảng rag_chunks trên PostgreSQL + pgvector. Index HNSW (cosine) cho tìm kiếm gần đúng nhanh khi tài liệu lớn."""
     name = "pgvector"
 
     def __init__(self, pool, dim: int) -> None:
+        from app.records import run_ddl
         self.pool, self.dim = pool, dim
         with pool.connection() as conn:
-            conn.execute("CREATE EXTENSION IF NOT EXISTS vector")
-            conn.execute(f"""
-                CREATE TABLE IF NOT EXISTS rag_chunks (
-                    id         TEXT PRIMARY KEY,
-                    model      TEXT NOT NULL,
-                    doc_type   TEXT NOT NULL,
-                    source     TEXT NOT NULL,
-                    text       TEXT NOT NULL,
-                    meta       JSONB NOT NULL DEFAULT '{{}}',
-                    hash       TEXT NOT NULL,
-                    embedding  vector({dim}) NOT NULL,
-                    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-                )""")
-            conn.execute("CREATE INDEX IF NOT EXISTS rag_chunks_embedding_hnsw ON rag_chunks USING hnsw (embedding vector_cosine_ops)")
-            conn.execute("CREATE INDEX IF NOT EXISTS rag_chunks_doc_type_idx ON rag_chunks (doc_type)")
+            run_ddl(conn, rag_ddl(dim))
             col = conn.execute("""SELECT format_type(atttypid, atttypmod) AS t FROM pg_attribute
                                   WHERE attrelid = 'rag_chunks'::regclass AND attname = 'embedding'""").fetchone()
             if col and col["t"] != f"vector({dim})":
@@ -503,10 +509,12 @@ class GeminiReranker:
 
     def rerank(self, query: str, docs: list[str]) -> list[float]:
         from app import gemini_llm
+        from app.observability import tracing
         listing = "\n\n".join(f"[{i}] {d[:900]}" for i, d in enumerate(docs))
-        out = gemini_llm.structured(model=self.model, system=RERANK_SYSTEM,
-                                    messages=[{"role": "user", "content": f"Câu hỏi của khách: {query}\n\nCác đoạn:\n{listing}"}],
-                                    schema=RERANK_SCHEMA, thinking_level="low", max_tokens=1500)
+        with tracing.role("rerank"):
+            out = gemini_llm.structured(model=self.model, system=RERANK_SYSTEM,
+                                        messages=[{"role": "user", "content": f"Câu hỏi của khách: {query}\n\nCác đoạn:\n{listing}"}],
+                                        schema=RERANK_SCHEMA, thinking_level="low", max_tokens=1500)
         scores = [0.0] * len(docs)
         for item in out.get("scores", []):
             i = item.get("index")
@@ -569,6 +577,16 @@ class Retriever:
 
     def search(self, query: str, top_k: int = 4, doc_type: str | None = None, product: str | None = None,
                rerank: bool = True) -> list[dict]:
+        from app.observability import tracing
+        with tracing.observe("rag.search", as_type="retriever",
+                             input={"query": query, "top_k": top_k, "doc_type": doc_type, "product": product},
+                             metadata={"mode": self.mode, "rerank": bool(rerank and self.reranker)}) as obs:
+            out = self._search(query, top_k, doc_type, product, rerank)
+            obs.update(output=[{"id": r["id"], "source": r["source"], "doc_type": r["doc_type"], "score": r["score"],
+                                "rerank_score": r["rerank_score"], "text": r["text"][:400]} for r in out])
+        return out
+
+    def _search(self, query: str, top_k: int, doc_type: str | None, product: str | None, rerank: bool) -> list[dict]:
         s = get_settings()
         n = max(s.retrieval_candidates, top_k)
         lists = [self._bm25_candidates(query, n, doc_type, product)]
@@ -601,17 +619,31 @@ class Retriever:
             except Exception:
                 log.exception("Rerank thất bại, giữ thứ tự RRF")
 
+        from app.guardrails import strip_injections
         out = []
         for r in results[:top_k]:
             c = self.by_id[r["id"]]
+            # Tài liệu (nhất là tài liệu cào từ web) là nội dung KHÔNG TIN CẬY: lược câu giống lệnh điều khiển bot trước khi
+            # đưa cho LLM (chống prompt injection gián tiếp qua RAG)
+            text, n = strip_injections(c.text)
+            if n:
+                log.warning("Đoạn tài liệu %s có %s câu giống lệnh điều khiển, đã lược", c.id, n)
             out.append({"id": c.id, "source": c.source, "doc_type": c.doc_type, "score": r["score"],
-                        "rerank_score": r["rerank_score"], "url": c.meta.get("url"), "text": c.text})
+                        "rerank_score": r["rerank_score"], "url": c.meta.get("url"), "text": text,
+                        **({"flagged_injection": n} if n else {})})
         return out
 
 
 def make_store(chunks: dict[str, Chunk]) -> VectorStore:
     s = get_settings()
     choice = s.vector_store.lower()
+    if choice in ("auto", "pgvector") and s.rag_database_url and s.rag_database_url != s.database_url:
+        # Kho vector ở DB riêng (vd. runner đánh giá: dữ liệu nghiệp vụ trong bộ nhớ, nhưng vẫn tìm trên pgvector đã embed sẵn)
+        from psycopg.rows import dict_row
+        from psycopg_pool import ConnectionPool
+        pool = ConnectionPool(s.rag_database_url, min_size=1, max_size=4, open=True, timeout=10,
+                              kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row})
+        return PgVectorStore(pool, s.embedding_dim)
     if choice in ("auto", "pgvector") and s.database_url:
         from app.persistence import get_persistence
         p = get_persistence()
@@ -649,7 +681,11 @@ def get_retriever() -> Retriever:
     embedder = make_embedder()
     store = make_store({c.id: c for c in chunks}) if embedder else None
     r = Retriever(chunks, embedder, store, make_reranker())
-    if embedder:
+    if embedder and not get_settings().rag_build_index:
+        # chỉ dùng phần đã embed sẵn trong kho (vd. runner đánh giá): không gọi API embedding cho tài liệu
+        r.indexed = store.count(r.model_tag)
+        log.info("RAG: không dựng index (RAG_BUILD_INDEX=false), dùng %s đoạn đã có vector (%s)", r.indexed, r.mode)
+    elif embedder:
         try:
             n = r.build_index()
             log.info("RAG index sẵn sàng: %s chunk, embed mới %s, kho %s, model %s", len(chunks), n, r.store.name, r.model_tag)

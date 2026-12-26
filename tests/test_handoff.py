@@ -32,7 +32,7 @@ def fake_llm(monkeypatch):
 
 
 def test_unanswered_shows_button_and_handoff_flow(fake_llm):
-    user = "web_handoff1"
+    user = "web_handoff100"
     r = client.post("/chat", json={"user_id": user, "text": "Shop có bán xe máy điện không?"}).json()
     assert r["suggest_handoff"] and not r["escalated"]
     msgs = client.get(f"/chat/{user}/messages").json()["messages"]
@@ -57,13 +57,13 @@ def test_unanswered_shows_button_and_handoff_flow(fake_llm):
 
 def test_answered_has_no_button(fake_llm):
     fake_llm["answered"] = True
-    r = client.post("/chat", json={"user_id": "web_handoff2", "text": "Phí ship bao nhiêu?"}).json()
+    r = client.post("/chat", json={"user_id": "web_handoff200", "text": "Phí ship bao nhiêu?"}).json()
     assert not r["suggest_handoff"]
-    assert not client.get("/chat/web_handoff2/messages").json()["messages"][-1].get("suggest_handoff")
+    assert not client.get("/chat/web_handoff200/messages").json()["messages"][-1].get("suggest_handoff")
 
 
 def test_handoff_requires_conversation():
-    assert client.post("/chat/web_chua_chat/handoff").status_code == 404
+    assert client.post("/chat/web_chua_chat0/handoff").status_code == 404
 
 
 def test_customer_handoff(fake_llm):

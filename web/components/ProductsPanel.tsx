@@ -107,7 +107,7 @@ export function ProductsPanel({ me }: { me: Staff }) {
                         <div className="text-xs text-muted">
                           {p.brand}
                           {!p.active && " · ngừng bán"}
-                          {p.images.length > 0 ? ` · ${p.images.length} ảnh` : " · ảnh minh hoạ"}
+                          {p.images.length > 0 ? ` · ${p.images.length} ảnh` : " · chưa có ảnh"}
                         </div>
                       </div>
                     </div>
@@ -204,7 +204,7 @@ function ImagesModal({ product, onClose, onChanged }: { product: ProductFull | n
         {imgs.length === 0 ? (
           <div className="flex items-center gap-3 rounded-lg bg-[var(--panel)] p-3 text-[12.5px] text-muted">
             <ProductArt category={product.category} sku={product.sku} name={product.name} size="sm" />
-            Chưa có ảnh thật: cửa hàng đang dùng ảnh minh hoạ tự vẽ theo loại sản phẩm.
+            Chưa có ảnh: cửa hàng đang hiện biểu tượng loại sản phẩm. Tải ảnh thật lên bên dưới.
           </div>
         ) : (
           <div className="grid grid-cols-3 gap-2">

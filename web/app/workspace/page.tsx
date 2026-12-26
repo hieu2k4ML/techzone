@@ -82,7 +82,7 @@ function Workspace() {
   const [ready, setReady] = useState(false);
   const [demoState, setDemoState] = useState<DemoData | null>(null);
   const [list, setList] = useState<ConversationSummary[] | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(params.get("c")); // ?c=<mã hội thoại>: mở thẳng (vd. từ tab Bằng chứng)
   const [conv, setConv] = useState<Conversation | null>(null);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -424,7 +424,12 @@ function Thread({
   const name = displayName(summary);
   const claimed = conv?.mode === "staff" && !!conv.assigned_to;
   const waiting = conv?.mode === "staff" && !conv.assigned_to;
-  const chip = statusChip({ ...summary, mode: conv?.mode ?? summary.mode, assigned_to: conv?.assigned_to ?? summary.assigned_to });
+  const chip = statusChip({
+    ...summary,
+    mode: conv?.mode ?? summary.mode,
+    assigned_to: conv?.assigned_to ?? summary.assigned_to,
+    escalated: conv?.escalated ?? summary.escalated,
+  });
 
   return (
     <section className={`${CARD} flex min-h-[70vh] min-w-0 flex-col md:min-h-0`}>

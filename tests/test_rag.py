@@ -141,8 +141,9 @@ def test_policy_question_routes_to_rag_agent(monkeypatch):
 
     monkeypatch.setattr(llm, "structured", structured)
     monkeypatch.setattr(llm, "run_tool_loop", run_tool_loop)
-    r = chat("web_ship", "Phí ship bao nhiêu vậy shop?", graph=build_graph())
-    assert r["agents"] == ["rag"] and used == [["search_knowledge"]]
+    r = chat("web_ship000000", "Phí ship bao nhiêu vậy shop?", graph=build_graph())
+    # RAG Agent: tìm tài liệu + đọc bằng chứng ảnh / video khách gửi (get_evidence)
+    assert r["agents"] == ["rag"] and used == [["search_knowledge", "get_evidence"]]
 
 
 def test_gemini_request_format_and_provider_selection(monkeypatch):

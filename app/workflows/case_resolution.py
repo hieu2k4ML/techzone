@@ -204,9 +204,13 @@ def run(state: dict) -> dict:
 def _request(r: _Run, name: str, params: dict) -> dict:
     """Gọi Action Gateway với tư cách bot (đúng khách đã xác thực, đã xác nhận)."""
     actor = Actor.bot("case_resolution", r.ctx.customer_id, verification_of(r.ctx))
+    # Bằng chứng ảnh / video khách đã gửi cho đơn: đính kèm vào yêu cầu để người duyệt xem (không ảnh hưởng điều kiện chính sách)
+    from app.evidence import service as evidence
+    ev_ids = [e["evidence_id"] for e in evidence.for_thread(r.case.get("user_id") or "", params.get("order_id"))
+              if e.get("status") != "rejected_file"]
     rec = actions.request(name, {**params, "customer_confirmed": True}, actor,
                           idempotency_key=f"{r.case['case_id']}:{name}:{params.get('order_id')}",
-                          links={"case_id": r.case["case_id"], "user_id": r.case.get("user_id")})
+                          links={"case_id": r.case["case_id"], "user_id": r.case.get("user_id"), **({"evidence_ids": ev_ids} if ev_ids else {})})
     r.action_rec = rec
     r.step("action.request", {"action": name, "order_id": params.get("order_id")},
            {"action_id": rec["action_id"], "status": rec["status"], "note": rec.get("note")}, ok=rec["status"] in ("executed", "pending_approval"))

@@ -48,6 +48,14 @@ def analytics(days: int = Query(7, ge=1, le=90)):
     return summarize(get_persistence().analytics, days, get_settings().report_tz_offset_hours)
 
 
+@router.get("/audit", dependencies=[Depends(require_admin)])
+def audit_log(actor: str | None = Query(None, max_length=80), action: str | None = Query(None, max_length=80),
+              outcome: str | None = Query(None, pattern="^(ok|failed|denied)$"), limit: int = Query(200, ge=1, le=1000)):
+    """Nhật ký bảo mật (chỉ quản trị viên): đăng nhập, quản lý nhân viên, thao tác quản trị, lần bị từ chối quyền."""
+    from app import audit
+    return audit.query(actor=actor, action=action, outcome=outcome, limit=limit)
+
+
 # ------------------------------------------------------------------ phiếu
 @router.get("/tickets", response_model=list[Ticket])
 def list_tickets():
@@ -109,8 +117,8 @@ def get_conversation(user_id: str):
     return runtime.conversation(user_id, with_trace=True)
 
 
-def _set_mode(user_id: str, mode: str, assigned_to: str | None) -> None:
-    if not get_persistence().conversations.set_mode(user_id, mode, assigned_to):
+def _set_mode(user_id: str, mode: str, assigned_to: str | None, clear_escalated: bool = False) -> None:
+    if not get_persistence().conversations.set_mode(user_id, mode, assigned_to, clear_escalated):
         raise HTTPException(404, "Chưa có hội thoại với khách này")
     conversation_changed(user_id)  # khung chat của khách đổi trạng thái "nhân viên đang hỗ trợ" ngay
 
@@ -119,14 +127,15 @@ def _set_mode(user_id: str, mode: str, assigned_to: str | None) -> None:
 async def takeover(user_id: str, staff: dict = Depends(current_staff)):
     """Nhân viên tiếp quản: bot ngừng tự trả lời hội thoại này cho đến khi trả lại cho bot."""
     async with runtime.state.locks[user_id]:
-        await run_in_threadpool(_set_mode, user_id, "staff", staff["username"])
+        await run_in_threadpool(_set_mode, user_id, "staff", staff["username"], True)  # đã có người nhận: hết "cần người hỗ trợ"
     return runtime.conversation(user_id, with_trace=True)
 
 
 @router.post("/conversations/{user_id}/release", response_model=Conversation)
 async def release(user_id: str):
+    """Trả lại cho bot: nhân viên đã xử lý xong nên hội thoại hết ở trạng thái "cần người hỗ trợ"."""
     async with runtime.state.locks[user_id]:
-        await run_in_threadpool(_set_mode, user_id, "bot", None)
+        await run_in_threadpool(_set_mode, user_id, "bot", None, True)
     return runtime.conversation(user_id, with_trace=True)
 
 
@@ -159,7 +168,7 @@ async def staff_reply(body: StaffReply, staff: dict = Depends(current_staff)):
         await run_in_threadpool(append_message, body.user_id,
                                 {"role": "staff", "content": body.text, "staff_name": staff["name"]}, channel)
         if row.get("mode") != "staff" or not row.get("assigned_to"):  # trả lời = nhận hội thoại (kể cả đang chờ nhân viên)
-            await run_in_threadpool(_set_mode, body.user_id, "staff", staff["username"])
+            await run_in_threadpool(_set_mode, body.user_id, "staff", staff["username"], True)
     chat_id = telegram.chat_id_of(body.user_id)
     if chat_id:
         bot = runtime.state.bot
@@ -270,9 +279,14 @@ def confirm_payment(order_id: str, staff: dict = Depends(current_staff)):
     if order["status"] == "cancelled":
         raise HTTPException(409, "Đơn đã huỷ")
     now = get_settings().now().isoformat(timespec="seconds")
-    return p.orders.update(order["order_id"], {
+    how = "chuyển khoản" if order.get("payment_method") == "bank_transfer" else f"{order.get('payment_method')} (nhân viên đối soát)"
+    # có điều kiện: IPN của cổng thanh toán có thể vừa ghi nhận cùng lúc
+    updated = p.orders.update_if(order["order_id"], "payment_status", "awaiting_payment", {
         "payment_status": "paid", "paid_at": now, "payment_confirmed_by": staff["username"],
-        "tracking_events": [*order.get("tracking_events", []), {"time": now, "event": "Đã nhận thanh toán chuyển khoản"}]})
+        "tracking_events": [*order.get("tracking_events", []), {"time": now, "event": f"Đã nhận thanh toán {how}"}]})
+    if updated is None:
+        raise HTTPException(409, "Đơn vừa được ghi nhận thanh toán")
+    return updated
 
 
 @router.patch("/orders/{order_id}", response_model=Order)
@@ -337,6 +351,8 @@ def update_product(sku: str, body: ProductUpdate, staff: dict = Depends(current_
             raise HTTPException(422, "Danh sách ảnh chỉ được gồm các ảnh đã tải lên của sản phẩm")
         for url in set(cur) - set(changes["images"]):
             media.delete(sku, url)
+        credits = (get_persistence().products.get(sku) or {}).get("image_credits") or {}
+        changes["image_credits"] = {u: c for u, c in credits.items() if u in changes["images"]}
     p = get_persistence().products.update(sku, changes, by=staff["username"])
     if not p:
         raise HTTPException(404, "Không có sản phẩm này")
