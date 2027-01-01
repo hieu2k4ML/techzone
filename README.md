@@ -450,8 +450,10 @@ python scripts/dev.py                            # dùng thay uvicorn --reload, 
 curl -X POST localhost:8000/chat -H "Content-Type: application/json" \
      -d "{\"user_id\":\"web_thu\",\"text\":\"Phí ship đơn 500k bao nhiêu?\"}"
 
-# 4. Đánh giá Router (gọi API thật)
-python -m evals.run_router_eval
+# 4. Đánh giá Router (gọi API thật): 129 case, confusion matrix, báo cáo evals/runs/router-<giờ>.md
+python -m evals.run_router_eval --pause 2
+python -m evals.run_router_eval --tags ambiguous no_diacritics          # chỉ một số nhóm
+python -m evals.run_router_eval --resume evals/runs/router-<giờ>.json   # chạy tiếp / chạy lại case lỗi 503
 python -m evals.run_supervisor_eval --model gemini-3.5-flash --pause 15   # eval Supervisor, so sánh model
 ```
 
@@ -840,5 +842,6 @@ tests/               unit test + test luồng graph với LLM giả; test_observ
 - [x] Chuyển toàn bộ agent sang Gemini
 - [x] Guardrails (chặn câu ngoài phạm vi, chống điều khiển bot); nhân viên tự đăng ký chờ duyệt
 - [x] Eval so sánh model (25/11): Supervisor 15 case — 3.5-flash 15/15 (trung vị 5.6s), 3.1-flash-lite 15/15 (hay 503/timeout), 3.5-flash-lite 12/15 (sót escalate khách giận, coi "không có thông tin" là đã trả lời, không bắt giá sai); Router 30 case — cả 2 bản lite 90% (sai thật duy nhất: prompt injection -> other, còn lại là lỗi 503). 3.5-flash chỉ 20 request/ngày nên chưa dùng được
+- [x] Router eval mở rộng (01/01/2027): 129 case (50 cơ bản, 29 mơ hồ, 24 nhiều ý định, 35 tiếng Việt không dấu), chấm đủ mọi intent + confusion matrix đa nhãn. gemini-3.5-flash-lite đạt 123/129 (95,3%); intent chính 98,2%. Lỗi còn lại: 3 câu bị bật wants_human dù khách không đòi gặp người (2 câu phàn nàn + "có ai ở đó không"), 1 câu không dấu thiếu tech_support, "shipper... nem hang" gắn thừa order_status, "vẫn chưa được" không hỏi lại.
 - [x] Tách model riêng cho Supervisor: `GEMINI_SUPERVISOR_MODEL` = 3.1-flash-lite (đúng hơn 3.5-flash-lite ở bước kiểm duyệt); model chính luôn là dự phòng cuối; luật cứng: agent chỉ tìm tài liệu mà rỗng -> answered=false (nút chuyển nhân viên)
 - [x] Embedding RAG: đủ 1565/1565 đoạn trong pgvector (gemini-embedding-2, 1536 chiều), hybrid + rerank
